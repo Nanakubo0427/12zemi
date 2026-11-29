@@ -1,26 +1,30 @@
-\chapter{磁気強度による自己位置推定の開発}
-
+\chapter{磁気強度に基づく自己位置推定の開発と
+LiDARとの統合}
+\label{cha:magnetic_lidar}
 \graphicspath{{figures/04}}
 
 
 \section{はじめに}
-\label{sec:kalman_filter}
+あ
 
 \section{磁気センサのキャリブレーション}
+あ
 \subsection{球面フィッティングによるオフセット値の算出と軸バイアスの補正}
 
 \section{ガウス過程回帰による磁気地図構築}
+あ
 \subsection{磁気強度の取得}
 \subsection{ガウス過程回帰を用いた磁気地図構築}
 
 \section{局所GPRを用いた大規模磁気地図作成}
+あ
 \subsection{K-means法による観測データのクラスタリング}
 \subsection{局所GPRを用いた磁気地図構築}
 
 \section{磁気強度に基づく自己位置推定}
-
+あ
 \section{LiDARと磁気強度に基づく自己位置推定の統合}
-
+あ
 \section{実環境における自己位置推定実験}
 \subsection{実験方法}
 本研究では，実環境の屋内外と人混み環境の屋外において有効な位置推定手法であるかを評価するため，
@@ -40,7 +44,7 @@
 % -----------------------------
 % Table 1: Shopping Center
 % -----------------------------
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
   \caption{Localization Error Statistics (shopping center)}
   \label{tab:error_shopping}
@@ -59,7 +63,7 @@
 % -----------------------------
 % Table 2: Expo (Low Crowd)
 % -----------------------------
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
   \caption{Localization Error Statistics (Expo)}
   \label{tab:error_expo_low}
@@ -75,7 +79,7 @@
   \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
   % figures/sample.png を置くか、パスを差し替え
   \includegraphics[width=0.3\columnwidth]{lidar_mag_plot.png}
@@ -102,6 +106,33 @@ Mag MCLおよびLiDAR-Mag MCLはGNSS軌跡に追従しており，
 GNSSの軌跡により近いことから精度が向上していることがわかる．
 したがって異なるセンサ情報を統合することにより，
 より高精度かつ安定した自己位置推定が可能であることを示した．
+
+\begin{table}[htbp]
+  \centering
+  \caption{Mean values of ESS, likelihood, and position variance ($\sqrt{\sigma_x^2+\sigma_y^2}$) for LiDAR MCL under different environments}
+  \label{tab:lidar_env_comparison}
+  \begin{tabular}{|c|c|c|c|}
+    \hline
+    environment & ESS & likelihood & position variance [m] \\
+    \hline
+    Shopping Center & 0.84 & 0.56 & 0.92 \\
+    Expo & 0.84 & 0.08 & 15.93 \\
+    Expo (Crowded) & 0.95 & 0.09 & 13.97 \\
+    \hline
+  \end{tabular}
+\end{table}
+\begin{table}[htbp]
+  \centering
+  \caption{Mean values of ESS, likelihood, and position variance for LiDAR MCL (ESS = 0.99) in the crowded Expo environment}
+  \label{tab:lidar_ess99}
+  \begin{tabular}{|c|c|c|c|}
+    \hline
+    environment & ESS & likelihood & position variance [m] \\
+    \hline
+    Expo (Crowded) & 0.98 & 0.11 & 0.50 \\
+    \hline
+  \end{tabular}
+\end{table}
 
 \section{考察}
 実験結果から本研究で開発した磁気による自己位置推定および提案手法が実環境の屋内外および
@@ -136,51 +167,53 @@ LiDAR MCLの推定結果が含まれるかどうかの指標を併用するこ�
 失敗検知が可能になると考える．
 
 
-\begin{figure}[H]
+% \begin{figure}[htbp]
+%   \centering
+%   \begin{subfigure}[t]{0.25\columnwidth}
+%     \centering
+%     \includegraphics[width=\linewidth]{geomag_map.png}
+%     \caption{Shopping center}
+%     \label{fig:imu_accel}
+%   \end{subfigure}
+%   \hfill
+%   \begin{subfigure}[htbp]{0.5\columnwidth}
+%     \centering
+%     \includegraphics[width=\linewidth]{geomag_map.jpg}
+%     \caption{Expo site}
+%     \label{fig:imu_gyro}
+%   \end{subfigure}
+%   \caption{Comparison between the magnetic maps of the shopping center and the Expo site.}
+%   \label{fig:magmap_comparison}
+% \end{figure}
+\begin{figure}[htbp]
   \centering
-  \begin{subfigure}[t]{0.25\columnwidth}
+
+  \begin{subfigure}[c]{0.30\linewidth}
     \centering
-    \includegraphics[width=\linewidth]{geomag_map.png}
+    \includegraphics[
+      height=5cm,
+      width=\linewidth,
+      keepaspectratio
+    ]{geomag_map.png}
     \caption{Shopping center}
-    \label{fig:imu_accel}
+    \label{fig:magmap_shopping}
   \end{subfigure}
   \hfill
-  \begin{subfigure}[H]{0.3\columnwidth}
+  \begin{subfigure}[c]{0.60\linewidth}
     \centering
-    \includegraphics[width=\linewidth]{geomag_map.jpg}
+    \includegraphics[
+      height=5cm,
+      width=\linewidth,
+      keepaspectratio
+    ]{geomag_map.jpg}
     \caption{Expo site}
-    \label{fig:imu_gyro}
+    \label{fig:magmap_expo}
   \end{subfigure}
-  \caption{Comparison between the magnetic maps of the shopping center and the Expo site.}
+
+  \caption{Comparison between the magnetic maps of
+  the shopping center and the Expo site.}
   \label{fig:magmap_comparison}
 \end{figure}
-
-\begin{table}[t]
-  \centering
-  \caption{Mean values of ESS, likelihood, and position variance ($\sqrt{\sigma_x^2+\sigma_y^2}$) for LiDAR MCL under different environments}
-  \label{tab:lidar_env_comparison}
-  \begin{tabular}{|c|c|c|c|}
-    \hline
-    environment & ESS & likelihood & position variance [m] \\
-    \hline
-    Shopping Center & 0.84 & 0.56 & 0.92 \\
-    Expo & 0.84 & 0.08 & 15.93 \\
-    Expo (Crowded) & 0.95 & 0.09 & 13.97 \\
-    \hline
-  \end{tabular}
-\end{table}
-\begin{table}[t]
-  \centering
-  \caption{Mean values of ESS, likelihood, and position variance for LiDAR MCL (ESS = 0.99) in the crowded Expo environment}
-  \label{tab:lidar_ess99}
-  \begin{tabular}{|c|c|c|c|}
-    \hline
-    environment & ESS & likelihood & position variance [m] \\
-    \hline
-    Expo (Crowded) & 0.98 & 0.11 & 0.50 \\
-    \hline
-  \end{tabular}
-\end{table}
 
 \section{おわりに}
 本稿では，磁気強度を用いた不可視地図に基づく自己位置推定および

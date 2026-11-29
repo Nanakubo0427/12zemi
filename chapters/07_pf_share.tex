@@ -1,8 +1,8 @@
 \chapter{優先度に基づくMCL間のパーティクル共有と自己位置推定の復帰}
-\label{cha:simulation_experiments}
+\label{cha:pf_share}
 \graphicspath{{figures/06}}
 \section{はじめに}
-
+あ
 \section{提案手法の概要}
 
 第7章では，LiDAR，地磁気およびWi-Fiの観測情報を用いて各MCLの推定状態を評価し，位置推定に使用するMCLを切り替える手法について述べた．しかし，異常と判定されたMCLが誤った位置に収束している場合，位置推定に使用するMCLを切り替えるだけでは，異常となったMCL自身の推定状態を回復させることはできない．
@@ -14,7 +14,7 @@ LiDAR MCLおよびMulti MCLでは，自身の粒子群による位置推定を�
 各MCLの優先度を $p_i$ とする．優先度は数値が小さいほど位置推定への採用を優先し，異常状態を $p_i=100$ とする．本手法では，LiDAR MCLおよびMulti MCLの基準優先度を $0$，地磁気MCLを $80$，Wi-Fi MCLを $90$ とする．これは，推定状態が良好なLiDAR MCLおよびMulti MCLを優先し，地磁気MCLおよびWi-Fi MCLを補助的な位置仮説の供給源として利用するためである．
 
 
-\section{推定状態に応じた優先度制御}
+\section{推定状態に応じた優先度決定}
 
 \subsection{成功・失敗の確率分布に基づく失敗指標の算出}
 
@@ -99,7 +99,7 @@ b_i,u
 
 また，失敗指標の算出に必要な情報が無効な場合には，両MCLとも優先度を $100$ に設定する．
 
-\section{各MCLの優先度制御}
+\section{各MCLの優先度}
 
 LiDAR MCLおよびMulti MCLでは，前項で求めた失敗指標に加え，第7章で説明したWi-Fi観測との整合性および他のMCLとの位置整合性を用いて優先度を決定する．
 
