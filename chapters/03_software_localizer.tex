@@ -99,7 +99,7 @@ gmappingにより生成される地図は，障害物があるグリッドを黒
 $\displaystyle \sigma $はガウス分布の分散であり，占有の広がりを決定する要因である．
 gmappingによる地図と占有格子地図に変換した地図を\cref{fig:gridmap}，\cref{fig:geomap}に示した．
 グリッドサイズは0.2[m]とした．
-\begin{figure}[h]
+\begin{figure}[t]
  \begin{minipage}{0.49\hsize}
   \begin{center}
    \includegraphics[scale=0.1]{map.pdf}
@@ -121,7 +121,7 @@ gmappingによる地図と占有格子地図に変換した地図を\cref{fig:gr
 \end{figure}
 
 \section{LiDARに基づく自己位置推定}
-本研究室のLiDARを用いた自己位置推定はDellaertらによって提案されたMCL\cite{mcl}がベースとなっている．
+本研究室のLiDARを用いた自己位置推定はDellaertらによって提案されたMCL\cite{dellaert1999monte}がベースとなっている．
 MCLとは，ロボットを疑似に表現したパーティクルと呼ばれる粒子を用いることで，ロボットの存在確率を表現する手法である．
 位置推定のプロセスは以下の通りである．
 まず，ロボットの初期位置付近にパーティクルをサンプリングする．
@@ -145,8 +145,34 @@ MCLとは，ロボットを疑似に表現したパーティクルと呼ばれ�
 動作モデルを考える時，時刻$\displaystyle t-1$の時点でパーティクルが与えられていると仮定する．
 ロボットは車輪の回転量から時刻$\displaystyle t-1$から時刻$\displaystyle t$の間の移動量を計測することができる．
 この移動量を用いて，ロボットの動作モデルに従って状態を更新すると，時刻$\displaystyle t$における事前分布を予測できる．
-この予測をオドメトリと呼び，車輪型移動ロボットにおいて，広く用いられる\cite{fox2005probabilistic}．
+この予測をオドメトリと呼び，車輪型移動ロボットにおいて，広く用いられる\cite{thrun2005probabilistic}．
 以下でオドメトリによる動作モデルについて説明をする．
+
+\begin{figure}[t]
+ \begin{minipage}{0.99\hsize}
+  \begin{center}
+   \includegraphics[scale=0.6]{poseinglobalcoord.png}
+   \vspace{-3.0mm}
+  \end{center}
+   \vspace{-0.5mm}
+  \caption{Robot Pose Shown in a Global Coordinate System\cite{thrun2005probabilistic}}
+  \label{fig:robotpose}
+  \end{minipage}
+\end{figure}
+
+\begin{figure}[t]
+ \begin{minipage}{0.99\hsize}
+  \begin{center}
+   \includegraphics[scale=0.6]{odommodel.png}
+   \vspace{-3.0mm}
+  \end{center}
+   \vspace{-0.5mm}
+  \caption{Odometry model: The robot motion in the time interval$\displaystyle (t-1, t)$ is
+approximated by a rotation $\displaystyle \delta_{rot1}$, followed by a translation $\displaystyle \delta_{trans}$ and a
+second rotation $\displaystyle \delta_{rot2}$. The turns and translation are noisy\cite{thrun2005probabilistic}.}
+  \label{fig:odommodel}
+  \end{minipage}
+\end{figure}
 
 本研究で対象とする車輪型ロボットは，二次元平面上でのみを移動すると仮定する．
 % このときロボットの位置は{\bf Fig.}~\ref{fig:robotpose}に示す座標系において，
@@ -201,32 +227,6 @@ y_{t} \\
 
 
 
-\begin{figure}[t]
- \begin{minipage}{0.99\hsize}
-  \begin{center}
-   \includegraphics[scale=0.6]{poseinglobalcoord.png}
-   \vspace{-3.0mm}
-  \end{center}
-   \vspace{-0.5mm}
-  \caption{Robot Pose Shown in a Global Coordinate System\cite{fox2005probabilistic}}
-  \label{fig:robotpose}
-  \end{minipage}
-\end{figure}
-
-\begin{figure}[h]
- \begin{minipage}{0.99\hsize}
-  \begin{center}
-   \includegraphics[scale=0.6]{odommodel.png}
-   \vspace{-3.0mm}
-  \end{center}
-   \vspace{-0.5mm}
-  \caption{Odometry model: The robot motion in the time interval$\displaystyle (t-1, t)$ is
-approximated by a rotation $\displaystyle \delta_{rot1}$, followed by a translation $\displaystyle \delta_{trans}$ and a
-second rotation $\displaystyle \delta_{rot2}$. The turns and translation are noisy\cite{fox2005probabilistic}.}
-  \label{fig:odommodel}
-  \end{minipage}
-\end{figure}
-
 \subsection{尤度計算}
 尤度計算は，動作モデルにより予測された各パーティクルの尤もらしさを算出するステップである．
 尤もらしさとは確率に似た概念であるが，確率の定義である和が1になるという制約を満たさないため，確率とは別の呼び方をしている．
@@ -241,7 +241,7 @@ second rotation $\displaystyle \delta_{rot2}$. The turns and translation are noi
 \displaystyle \omega =exp\left\{\frac{1}{N}\sum _{i=1}^{N}( log\ \omega _{i})\right\}
 \end{equation}
 
-ここで，LiDARのスキャンデータの位置$\displaystyle u$，$\displaystyle v$における地図の占有確率を$\displaystyle m_{u,v}$，LiDARのレーザ1本に対する尤度を$\displaystyle \omega _{i}$，LiDARの1回のスキャンで観測したレーザの本数を$\displaystyle N$，輝度の最大値を$\displaystyle b$とする\cite{onolidar}．
+ここで，LiDARのスキャンデータの位置$\displaystyle u$，$\displaystyle v$における地図の占有確率を$\displaystyle m_{u,v}$，LiDARのレーザ1本に対する尤度を$\displaystyle \omega _{i}$，LiDARの1回のスキャンで観測したレーザの本数を$\displaystyle N$，輝度の最大値を$\displaystyle b$とする\cite{ono2023lidar}．
 この尤度計算は地図に表現されている情報を尤度として捉えて設計された尤度関数である．
 この尤度関数は他のLiDARの尤度関数に比べて計算コストが低いため，リアルタイムな位置推定が求められるロボットの尤度計算に適している．
 しかし，計測値を短くする原因となる動的障害物の影響を考慮した設計とはなっていないため，より動的障害物に強い手法の構築は今後の課題である．
