@@ -2,84 +2,144 @@
 \label{cha:software_localizer}
 \graphicspath{{figures/03}}
 \section{はじめに}
-本章では，Wi-Fi尤度マップとLiDARによる大域的自己位置推定に関する手法を提案する．
-まず，前章で述べたWi-Fi信号強度を格納した地図を基に，ロボット存在確率を表すWi-Fi尤度マップを構築し，このマップを用いた大域的自己位置推定を行う手法について説明する．
-次に，Wi-Fi尤度マップの位置推定結果から，LiDARを用いてロボットの姿勢を推定する手法を述べる．
-最後に，これらの手法を統合することで，大域的自己位置推定が可能であるか検証する．
+本章では，本研究室で開発している自律移動ロボットのハードウェア構成及びソフトウェア構成，自己位置推定について述べる．
+ハードウェア構成については，研究で使用するロボットの外観および，搭載センサの詳細及び自己位置推定に使用する外界センサについて述べる．
+次に，ソフトウェア構成については，本研究室の独自システムである自律分散システムとロボット開発で使われるオープンソースであるROSとの連携，マルチナビゲータシステムについて述べる．
+最後に，本研究で用いるLiDARによる自己位置推定手法について述べる．
+自己位置推定で用いる幾何地図とMCLをベースとしたLiDAR MCLについて説明する．
+
 
 
 \section{ハードウェア構成}
-本研究で使用するハードウェア構成について説明する．
-本研究で使用したロボットは，外形が全幅0.55[m]，全長0.72[m]，全高0.6[m]，全重量86[kg]の独立2輪駆動の車輪型ロボットである．
-ロボットの前方には3D-LiDARが搭載しており，2次元スキャンデータを用いて幾何地図作成や自己位置推定を行った．
-3章では，RS-LiDAR-32(Range: 0.4–200 [m])を用いて，4章では，VLP-16(Range: 0.5–100 [m])を用いて実験を行った．
+本研究で使用した自律移動ロボットの"Kosobot"の外観を\cref{fig:robot-hardware-specifications}に示す．
+独立2輪差動駆動の車輪型ロボットであり，Kosobotの仕様及び搭載されたハードウェアの詳細を\cref{tab:spec_nict}に示す．
+ロボットの前方には3D-LiDARを搭載しており，取得した点群から抽出した2次元スキャンデータを用いて，幾何地図の作成および自己位置推定を行った．
+第4章から第7章の実験ではVLP-16（Range：0.5–100 m，Horizontal FOV：240°\sim290°）を使用し，第5章の屋内の実験ではXT32（Range：0.05–120 m，Horizontal FOV：220°）を使用した．
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.45\textwidth}
+    \centering
+    \includesvg[width=0.553\columnwidth,,
+        inkscapelatex=false]{kosobot.svg}
+    \caption{Robot appearance}
+    \label{fig:robot-1}
+  \end{subfigure}
+  \hfil
+  \begin{subfigure}[t]{0.45\textwidth}
+    \centering
+    \includesvg[width=0.88\columnwidth,,
+        inkscapelatex=false]{kosobot_sensor.svg}
+    \caption{Robot devices}
+    \label{fig:robot-2}
+  \end{subfigure}
+  \caption{Robot used in experiment}
+  \label{fig:robot-hardware-specifications}
+\end{figure}
 
 \begin{table}[h]
  \begin{center}
  \caption{Robot specification}
   \begin{tabular}{|c||l|} \hline
-    Robot name & Rebot \\ \hline \hline
-    Size & Width = 0.55 [m] \\
-    & Depth = 0.72 [m] \\
-    &Height = 0.60 [m] \\ \hline
-    Weight & 86.0 [kg] \\ \hline
-    PC & Bord : AZW SER \\ 
-     & CPU : Ryzen 5 5500u (AMD) \\
-     & Mem : 16GB \\
+    Robot name & Kosobot \\ \hline \hline
+    Size & Width = 0.56 [m] \\
+    & Depth = 0.97 [m] \\
+    &Height = 0.96 [m] \\ \hline
+    Weight & 87.0 [kg] \\ \hline
+    Control PC &PC : ASUS MiNiPC PN50 \\ 
+     & CPU : Ryzen 7 4800u (AMD) \\
+     & Mem : 32GB \\
      & OS : Ubuntu 22.04 LTS \\ \hline
-    IMU & MPU9250 (TDK InvenSense) \\ \hline
-    3D-LiDAR & RS-LiDAR-32 (robosense) ※Chapter 3 \\
-             & VLP-16 (Velodyne Lidar) ※Chapter 4\\ \hline
-    2D-LiDAR & RPLIDAR A2 $\times$2 (Slamtec) \\ \hline
-    Wi-Fi antenna & Dual Band AC1200M Wi-Fi Adapter (Kangzio) $\times$8 \\ \hline
-    Motor & BLH5100K-A (Oriental motor) \\ \hline
-    Motor Driver and Encorder & BLVD20KM (Oriental motor) \\ \hline
-    Battery & IFM24-400E2 $\times$2 (Kung Long Batteries) \\  \hline
+    IMU & ICM-20948 (TDK InvenSense) \\ \hline
+    IMU (Magnetic) & MPU9250 (TDK InvenSense) $\times$3 \\ 
+                   & MTi-630 (Xsens)\\ \hline
+    3D-LiDAR & VLP-16 (Velodyne Lidar) ※Chapter 4,5,6,7 \\
+             & XT32 (Hesai) ※Chapter 5\\ \hline
+    2D-LiDAR & RPLIDAR S2 $\times$2 (Slamtec) \\ \hline
+    Wi-Fi antenna & APA-M25 (ALFA) $\times$8 \\ \hline
+    Motor & BLWR5100K-50FR (Oriental motor) \\ \hline
+    Motor Driver & BLVD-KRD (Oriental motor)\\ \hline
+    Battery & IFM24-400E2 (Shenzhen O’cell Technology) \\  \hline
    \end{tabular}
   \label{tab:spec_nict}
  \end{center}
 \end{table}
-\subsection{磁気センサ}
-\subsection{Wi-Fiセンサ}
 
-このセンサーは無指向性であり，全方向からWi-Fi信号を受信できる．
-\begin{figure}[h]
- \begin{minipage}{0.99\hsize}
-  \begin{center}
-   \includegraphics[scale=0.4]{figures/wifiantenna.pdf}
-   \vspace{-3.0mm}
-  \end{center}
-   \vspace{-0.5mm}
-  \caption{WiFi sensor}
-  \label{fig:WiFi sensor}
-  \end{minipage}
+\subsection{磁気センサ}
+本研究で磁気地図の作成および磁気強度に基づく自己位置推定に使用した磁気センサであるTDK InvenSense社製のMPU-9250を\cref{fig:mpu9250}に，その仕様を\cref{tab:spec_mpu9250}に示す．
+磁気センサからは3軸（$B_x, B_y, B_z$）の磁気強度を取得できるが，水平方向の磁気成分（$B_x, B_y$）はロボットの姿勢によって変化するため，本研究では鉛直方向の磁気成分（$B_z$）のみを自己位置推定に使用する．
+磁気センサの搭載位置は，赤井らが報告している電子機器がもたらす磁場の乱れに関する調査\cite{赤井直紀2014磁場の実験的解析に基づく磁気ナビゲーション法の実装}の結果を参考に決定した．
+同研究では，$B_z$について0.1-0.2[m]以上離すことで，ブラシレスモータやバッテリなどの電子機器の影響をほとんど受けずに磁気強度を取得できることが示されている.
+また，磁気地図のデータ記録の分解能は0.2[m]以下であれば十分であることも述べている．
+この結果を参照し，\cref{fig:robot-2}に示すように，ロボットのモータが搭載されている前方から0.2[m]以上離し，磁気センサ間の間隔を0.2[m]とした．
+磁気方位に使うセンサは，Xsens社製のMTi-630を使用し,センサを\cref{fig:xsens}に仕様を\cref{tab:spec_mti630}に示す.
+なおこれらのセンサは, 一般にロボットの姿勢推定などに用いるセンサであるが, 本研究では磁気情報を取得するセンサとして利用する.
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.45\textwidth}
+    \centering
+    \begin{minipage}[c][2.5cm][c]{\linewidth}
+      \centering
+      \includesvg[
+        width=0.5\linewidth,
+        inkscapelatex=false
+      ]{mpu9250.svg}
+    \end{minipage}
+    \caption{MPU-9250}
+    \label{fig:mpu9250}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[t]{0.45\textwidth}
+    \centering
+    \begin{minipage}[c][2.5cm][c]{\linewidth}
+      \centering
+      \includesvg[
+        width=0.4\linewidth,
+        inkscapelatex=false
+      ]{xsens.svg}
+    \end{minipage}
+    \caption{MTi-630}
+    \label{fig:xsens}
+  \end{subfigure}
+  \caption{Magnetic sensors}
+  \label{fig:robot-hardware-specifications}
 \end{figure}
-\begin{table}[h]
+
+\begin{table}[htbp]
  \begin{center}
- \caption{Specification of WiFi sensor}
-  \begin{tabular}{|c||l|} \hline
-    Standard & IEEE 802.11ac, IEEE 802.11n, IEEE 802.11g, IEEE 802.11b \\ \hline
-    Interface & USB3.0\\ \hline
-    Frequency Range & 2.4GHz ～ 2.4835GHz; 5.15GHz ～ 5.25GHz \\ \hline
-    Wireless Speed & 11ac; up to 867Mbps \\
-    & 11n; up to 300Mbps \\
-    & 11g; 6/9/12/18/24/36/48/54 Mbps \\
-    & 11b; 1/2/5.5/11 Mbps \\ \hline
-    Working Channel Number & 1 ～ 14(2.4G); 36 ～ 165(5G) \\ \hline
-    Spread Spectrum & DSSS \\ \hline
-    Modulation Type & OFDM/CCK/16-QAM/64-QAM \\ \hline
-    Wireless Transmit Power & 20dBm (MAX EIRP) \\ \hline
-    Operate Environment & Operating Temperature: 0℃ ～ 40℃(32°F) \\ 
-    & Storage Temperature: -40℃ ～ 70℃(-40°F) \\
-    & Relative Humidity: 10\% ～ 90\%RH non-condensing \\
-    & Storage Humidity: 5\% ～ 90\%RH non-condensing\\ \hline
-   \end{tabular}
-  \label{tab:spec_ant}
+ \caption{Specification of MPU-9250}
+  \begin{tabular}{|c||l|} \hline 
+    Output & Accelerometer: $a_x, a_y, a_z$ \\
+    & Angular velocity: $\omega_x, \omega_y, \omega_z$ \\
+    & Magnetic field: $B_x, B_y, B_z$ \\
+    & Temperature \\ \hline
+    Magnetic Range & Magnetic field: $\pm 4800$ $\mu$T \\ \hline
+    Magnetic Resolution & 14 bits: 0.6 $\mu$T/LSB \\ \hline
+    Operating Temperature & $-40 \sim 85\,^\circ\mathrm{C}$ \\ \hline
+  \end{tabular}
+  \label{tab:spec_mpu9250}
  \end{center}
 \end{table}
 
+\begin{table}[htbp]
+ \begin{center}
+ \caption{Specification of MTi-630}
+  \begin{tabular}{|c||l|} \hline
+    Output & Orientation: Roll, Pitch, Yaw \\
+    & Accelerometer: $a_x, a_y, a_z$ \\
+    & Angular velocity: $\omega_x, \omega_y, \omega_z$ \\
+    & Magnetic field: $B_x, B_y, B_z$ \\ \hline
+    Magnetic Range & Magnetic field: $\pm 800$ $\mu$T \\ \hline
+    Magnetic Resolution & 0.025 $\mu$T \\ \hline
+    Operating Temperature & $-40 \sim 85\,^\circ\mathrm{C}$ \\ \hline
+  \end{tabular}
+  \label{tab:spec_mti630}
+ \end{center}
+\end{table}
+\subsection{Wi-Fiセンサ}
+たさああああ
 \section{ソフトウェア構成}
 \subsection{自律分散システムとROS}
+あ
 \begin{figure}[h]
   \centering
   \includesvg[width=0.7\columnwidth,,
