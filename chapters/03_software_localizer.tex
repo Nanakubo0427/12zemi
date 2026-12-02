@@ -65,13 +65,13 @@
 \end{table}
 
 \subsection{磁気センサ}
-本研究で磁気地図の作成および磁気強度に基づく自己位置推定に使用した磁気センサであるTDK InvenSense社製のMPU-9250を\cref{fig:mpu9250}に，その仕様を\cref{tab:spec_mpu9250}に示す．
+本研究で磁気地図の作成および磁気強度に基づく自己位置推定に使用した磁気センサであるTDK InvenSense社製のMPU-9250の外観を\cref{fig:mpu9250}に，その仕様を\cref{tab:spec_mpu9250}に示す．
 磁気センサからは3軸（$B_x, B_y, B_z$）の磁気強度を取得できるが，水平方向の磁気成分（$B_x, B_y$）はロボットの姿勢によって変化するため，本研究では鉛直方向の磁気成分（$B_z$）のみを自己位置推定に使用する．
 磁気センサの搭載位置は，赤井らが報告している電子機器がもたらす磁場の乱れに関する調査\cite{赤井直紀2014磁場の実験的解析に基づく磁気ナビゲーション法の実装}の結果を参考に決定した．
 同研究では，$B_z$について0.1-0.2[m]以上離すことで，ブラシレスモータやバッテリなどの電子機器の影響をほとんど受けずに磁気強度を取得できることが示されている.
 また，磁気地図のデータ記録の分解能は0.2[m]以下であれば十分であることも述べている．
-この結果を参照し，\cref{fig:robot-2}に示すように，ロボットのモータが搭載されている前方から0.2[m]以上離し，磁気センサ間の間隔を0.2[m]とした．
-磁気方位に使うセンサは，Xsens社製のMTi-630を使用し,センサを\cref{fig:xsens}に仕様を\cref{tab:spec_mti630}に示す.
+この結果を参照し，\cref{fig:robot-2}に示すように，ロボットのモータが搭載されている前方から0.2[m]以上離し，3つの磁気センサ間の間隔を0.2[m]とした．
+磁気方位に使うセンサは，Xsens社製のMTi-630を使用し,センサの外観を\cref{fig:xsens}に仕様を\cref{tab:spec_mti630}に示す.
 なおこれらのセンサは, 一般にロボットの姿勢推定などに用いるセンサであるが, 本研究では磁気情報を取得するセンサとして利用する.
 \begin{figure}[htbp]
   \centering
@@ -136,32 +136,105 @@
  \end{center}
 \end{table}
 \subsection{Wi-Fiセンサ}
-たさああああ
+Wi-Fiセンサは環境中におけるWi-Fiの信号強度(RSS:Receive Signal Strength)やMACアドレス(ネットワークに接続されるすべてのデバイスに割り当てられる唯一の固有の12桁の識別番号)などを計測することができる外界センサである．
+Wi-FiはIoT化の進む現代においてユビキタスであるため，Wi-Fiセンサはある一点において複数のRSSやMACアドレスなどの多くの情報を得ることができる．
+本研究ではALFA 社製の指向性アンテナを8本使用し，信号強度および信号到来角による位置推定の実装を行う．
+指向性アンテナの外観を\cref{fig:directional-wi-fi-anntena}，仕様を\cref{tab:directional-wi-fi-spec}に示す．
+\begin{figure}[htbp]
+  \centering
+
+  % 左：画像
+  \begin{minipage}[t]{0.42\linewidth}
+    \vspace{0pt}
+    \centering
+    \includegraphics[width=\linewidth]{directional-wi-fi-anntena.jpg}
+    \caption{APA-M25}
+    \label{fig:directional-wi-fi-anntena}
+  \end{minipage}
+  \hfill
+  % 右：仕様表
+  \begin{minipage}[t]{0.55\linewidth}
+    \vspace{0pt}
+    \centering
+    \captionof{table}{Specification of APA-M25}
+    \label{tab:directional-wi-fi-spec}
+
+    \small
+    \setlength{\extrarowheight}{3pt}
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{|c||l|}
+      \hline
+      Frequency & 2.4\,GHz: $2.4 \sim 2.5$ [GHz] \\
+                        & 5\,GHz: $5.15 \sim 5.875$ [GHz] \\
+      \hline
+      Sensor Type & Patch Directional \\
+      \hline
+      Gain & 2.4\,GHz: 8 [dBi] \\
+                    & 5\,GHz: 10 [dBi] \\
+      \hline
+      Vertical Beamwidth & 16 [deg] \\
+      \hline
+      Horizontal Beamwidth & 66 [deg] \\
+      \hline
+      Dimension & $167 \times 66 \times 18$ [mm] \\
+      \hline
+      Weight & 72 [g] \\
+      \hline
+    \end{tabular}
+  \end{minipage}
+\end{figure}
+
+
 \section{ソフトウェア構成}
-\subsection{自律分散システムとROS}
-あ
+ロボットの自律移動の実現には，前述したセンサから取得した情報をもとに周囲の環境を知覚し，地図作成や自己位置推定，動作計画などの技術を組み合わせた複合的なシステムが必要である．
+本研究室では，ロボットの自律移動を実現するために，各機能を独立したプロセスとして分割し，並行して実行するマルチプロセスによる分散システムを採用している．
+本節では，マルチプロセスによる自律分散システムおよびマルチナビゲータについて述べる．
+
+\subsection{自律分散システムとROSの統合}
+ロボットにおける分散システムは，各機能ごとにモジュール化することで，各機能の独立性を高め，システムの拡張や保守を効率的に行うことができる．
+また，ロボットが自律移動する際に，各機能が自律分散的に動作することで，
+未知の状況や単一の機能では解決が困難な事態にも対応できる柔軟性や，
+目標を達成するための手段が複数存在することによる冗長性を持つため，システムのロバスト性を向上させることができる\cite{石田慶樹1992自律分散型ロボットシステムのための通信機能の設計と通信シミュレータの開発}．
+本研究室では，移動ロボットのプロセス間通信に共有メモリ(Shared Memory)を介した通信方式を採用している．
+共有メモリは，複数のプロセスが共通のメモリ領域にアクセスすることで，プロセス間のデータ通信を高速に行うことができる．
+また，ROS（Robot Operating System）と共有メモリとの間でデータを相互に受け渡すことで，研究室独自の自律分散システムとROSとの統合を図っている．
+ROSは，ロボットのソフトウェア開発を目的としたオープンソースのソフトウェアフレームワークであり，ノード間通信を担うミドルウェアに加え，画像認識，SLAM，経路計画などのアルゴリズムや
+開発支援ツールが豊富に提供されているため，ロボットシステムの効率的な開発が可能である\cite{quigley2009ros,macenski2022robot}．
+ROSには，第1世代であるROS 1と第2世代であるROS 2が存在する．
+ROS 2は，ROS 1における通信の信頼性やセキュリティ，リアルタイム処理などの課題に対応するために再設計されたミドルウェアである\cite{macenski2022robot}．
+本研究の実施期間は，研究室におけるROS 1からROS 2への移行期であったため，ROS 1およびROS 2のそれぞれの環境で収集したデータを用いて実験を行った．
+本研究では，LiDARの点群データおよびWi-Fi強度情報の取得にROSを使用し，モータ制御，IMUのデータ取得および自己位置推定には，共有メモリを介した自律分散システムを使用した．
+研究室独自の自律分散システムとROSを統合したロボットのシステム構成を\cref{fig:shm_ros}に示す．
+
 \begin{figure}[h]
   \centering
   \includesvg[width=0.7\columnwidth,,
         inkscapelatex=false]{shm.svg}
   \caption{Integration of laboratory systems and ROS}
-  \label{fig:sample}
+  \label{fig:shm_ros}
 \end{figure}
+
 \subsection{マルチナビゲータシステム}
+ロボットが安全に自律移動を行うには，経路追従の他に障害物回避や画像や音声による人追従や道案内など複数の機能の中から，その時の状況に応じて適切な制御指令が選択されることが望ましい．
+本研究室では，制御指令を入力するプロセスであるナビゲータを状況に応じて切り替えるために，サブサンプションアーキテクチャに基づいたマルチナビゲータシステムを使用している\cite{brooks1986robust}．
+マルチナビゲータの概略図を\cref{fig:multi_navi}に示す．
+本研究室で使用するナビゲータはセンサの計測値や位置推定結果に基づいて動作を行うための速度・角速度に加え，ナビゲータの優先度を算出する．
+これらの出力を共有メモリ上に書き込み，優先度に応じてナビゲータを切り替えることで，ロボットの最善な動作を実現している
 \begin{figure}[h]
   \centering
   \includesvg[width=0.7\columnwidth,,
         inkscapelatex=false]{multi_navi.svg}
   \caption{Multi navigator systems}
-  \label{fig:sample}
+  \label{fig:multi_navi}
 \end{figure}
-\section{幾何地図作成}
-幾何地図の作成には，ROSのSLAMパッケージの一つであるgmappingを使用した．
-gmappingは，オドメトリデータとLiDARの2次元スキャンデータを用いて地図を作成するパッケージである．
-本論文では，LiDARにより取得した2Dスキャンデータと，エンコーダとIMUデータから算出したオドメトリ情報を入力として地図を作成した．
-gmappingにより生成される地図は，障害物があるグリッドを黒(0)，障害物がないグリッドを白(255)，未知の領域を灰色(127)の値で出力される．
 
-本研究室で使用するLiDARによる自己位置推定では，幾何地図として占有格子地図を用いるため，gmappingで生成した地図を各格子ごとに障害物の存在確率を表した地図に変換する必要がある．
+\section{幾何地図作成}
+幾何地図の作成には，ROS1ではgmapping，ROS2ではslam\_toolboxのSLAMパッケージを使用した．
+gmapping及びslam\_toolboxは，オドメトリデータとLiDARの2次元スキャンデータを用いて地図を作成するパッケージである．
+本論文では，LiDARにより取得した2Dスキャンデータと，エンコーダとIMUデータから算出したオドメトリ情報を入力として地図を作成した．
+生成された幾何地図は，障害物が存在するグリッドを黒，障害物が存在しないグリッドを白，未知の領域を灰色で表現している．
+
+本研究室で使用するLiDARによる自己位置推定では，幾何地図として占有格子地図を用いるため，生成した幾何地図を各格子ごとに障害物の存在確率を表した地図に変換する必要がある．
 ここで，地図の中で障害物を占有しているグリッド間のユーグリッド距離$\displaystyle dist$を定義したとき，地図上で占有される確率を平均ゼロのガウス分布で以下の式により表す(3.1)．
 
 \begin{equation}
@@ -170,8 +243,7 @@ gmappingにより生成される地図は，障害物があるグリッドを黒
 ここで，$\displaystyle z_{hit}$はガウス分布によるLiDARの重みを表し，観測のノイズや外れ値を考慮するためのパラメータである．
 また$\displaystyle m_{u,v}$は地図上の位置$\displaystyle u$，$\displaystyle v$における地図の占有確率を示す．
 $\displaystyle \sigma $はガウス分布の分散であり，占有の広がりを決定する要因である．
-gmappingによる地図と占有格子地図に変換した地図を\cref{fig:gridmap}，\cref{fig:geomap}に示した．
-グリッドサイズは0.2[m]とした．
+SLAMパッケージによる地図と占有格子地図に変換した地図を\cref{fig:gridmap}，\cref{fig:geomap}に示した．
 \begin{figure}[t]
  \begin{minipage}{0.49\hsize}
   \begin{center}
@@ -179,7 +251,7 @@ gmappingによる地図と占有格子地図に変換した地図を\cref{fig:gr
    \vspace{-3.0mm}
   \end{center}
    \vspace{-0.5mm}
-  \caption{Geometric map created by gmapping}
+  \caption{Geometric map created using ROS SLAM packages}
   \label{fig:gridmap}
   \end{minipage}
  \begin{minipage}{0.49\hsize}
@@ -221,7 +293,7 @@ MCLとは，ロボットを疑似に表現したパーティクルと呼ばれ�
 この予測をオドメトリと呼び，車輪型移動ロボットにおいて，広く用いられる\cite{thrun2005probabilistic}．
 以下でオドメトリによる動作モデルについて説明をする．
 
-\begin{figure}[t]
+\begin{figure}[h]
  \begin{minipage}{0.99\hsize}
   \begin{center}
    \includegraphics[scale=0.6]{poseinglobalcoord.png}
@@ -233,7 +305,7 @@ MCLとは，ロボットを疑似に表現したパーティクルと呼ばれ�
   \end{minipage}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure}[h]
  \begin{minipage}{0.99\hsize}
   \begin{center}
    \includegraphics[scale=0.6]{odommodel.png}
@@ -329,15 +401,36 @@ $\displaystyle j$はある地点でのパーティクルで，$\displaystyle n$�
 \subsection{パーティクルのリサンプリング}
 MCLでは3.4.1節で説明した通り，1ステップ移動するたびにノイズをモデル化した確率分布からパーティクルをサンプリングするため，パーティクルによってはロボットの真の状態と大きく異なっている可能性がある．
 この場合，予測された確率分布は広がり続けてしまい位置推定性能が低下する．
-したがって，不要なパーティクルは削除し，真の状態に近い場所にサンプリングし直すことで，より精密かつ正確な確率分布を生成したい．
+したがって，観測情報に基づいて重みの小さいパーティクルは削除し，重みの大きいパーティクルを優先的にサンプリングし直すことで，より精密かつ正確な確率分布を生成したい．
 このときパーティクルをサンプリングし直すことをリサンプリングとよぶ．
 リサンプリングは，パーティクルの重みに偏りが現れた際にのみに行う方が効率がよい．
-尤度の偏り検知には式(3.10)により計算されるESSを用いた．
+重みの偏り検知には式(3.10)により計算されるESSを用いた．
 これは全パーティクルの中で自己位置推定に有効なパーティクルの個数を検知する．
 このESSが一定の閾値を下回ったときパーティクルのリサンプリングを行う．
 \begin{equation}
  \displaystyle \eta _{ess} =\frac{1}{\sum _{j=1}^{n} \omega _{j}^{2}}   
 \end{equation}
+リサンプリングの手法としては系統サンプリング(Systematic Resampling)を用いる．
+系統リサンプリングは等間隔サンプリングとも呼ばれ，リサンプリングの過程において，逐次的な確率計算を用いて選択する手法である．
+アルゴリズムとしては，パーティクルの重みを積み上げたリストを作成し，乱数$\displaystyle r$を区間$\displaystyle \left[ 0;M^{-1}\right]$から選択することから始まる．
+ここで，$\displaystyle M$はパーティクルの個数である．
+次に，$\displaystyle r$に$\displaystyle M^{-1}$を加えてはその数値に関連するパーティクルを選択すること繰り返し，$\displaystyle M$個のパーティクルをサンプリングする．
+\cref{fig:resampling}は乱数$\displaystyle r$が選択され，$\displaystyle r+( m-1) M^{-1}$と関連するパーティクルが選択される本手法のサンプリング原理を表した図である(ここで，$\displaystyle m=1$,...，$M$)．
+系統リサンプリングは，ただ一つの乱数だけで重みに比例した確率でパーティクルを選択できることから，独立な乱数を用いるサンプリング手法より計算量が低く，偏りのないサンプリングを実現しやすい．
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.7\linewidth]{samplingalgorithm.pdf}
+  \caption{Systematic resampling algorithm}
+  \label{fig:resampling}
+\end{figure}
 
 \section{おわりに}
-あ
+本章では，本研究室で使用した自律移動ロボットのハードウェア構成及び外界センサに使用した磁気センサやWi-Fiセンサについて詳細に述べた．
+本研究で使用するロボットは社会実装に向けてつくばチャレンジへの出場や大阪・関西万博2025に出展しており，実環境での使用を想定したロボットとなっている．
+磁気センサは，ロボット自身から発せられる磁場の影響を抑えるため，ロボット本体から離して搭載するなどの工夫を行った．
+またWi-Fiセンサは，Wi-Fi信号強度の受信とAoAによる角度推定を行うため8本のアンテナを使用する．
+次にロボットの自律移動を実現するために自律分散システムとROSとの連携，マルチナビゲータシステムについて述べた．
+特に共有メモリを用いたシステムは，LiDAR,磁気，Wi-Fiの自己位置推定をそれぞれ独立したプロセスで行うための基盤となっている．
+最後に，LiDARに基づく自己位置推定を行うための幾何地図の作成方法や自己位置推定手法について詳細に述べた．
+MCLの基本的なアルゴリズムは，磁気やWi-Fiの自己位置推定においても共通して使用する．
+以上の移動ロボットシステムとLiDAR MCLを基盤として，LiDARと磁気やWi-Fiに基づく不可視地図の自己位置推定の開発と統合に取り組む．
