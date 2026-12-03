@@ -5,26 +5,215 @@ LiDARとの統合}
 
 
 \section{はじめに}
-あ
+本章では，人混み環境においてもロバストな自己位置推定を実現を目的として，磁気強度を用いた自己位置推定の開発及びLiDARと統合した自己位置推定手法を提案する．
+はじめに３つの磁気センサを用いて地図作成及び自己位置推定を行うために，磁気センサのキャリブレーションを行う．
+次に，走行環境の磁気強度を格子地図に格納した磁気地図の作成方法及び磁気地図に基づく自己位置推定手法を述べる．
+磁気強度を用いた自己位置推定とLiDARによる自己位置位置推定との精度を比較し，本手法の精度評価を行う．
+最後に，人混み環境においてLiDARと磁気を統合した自己位置推定の提案を行い，本手法の有用性を考察する．
 
 \section{磁気センサのキャリブレーション}
-あ
-\subsection{球面フィッティングによるオフセット値の算出と軸バイアスの補正}
+本研究では，磁気地図構築及び自己位置推定を行う際に，複数の磁気センサを使用する．
+ここで，各センサ間で測定される磁気強度に差があると，正確な磁気地図構築や自己位置推定が困難になる．
+そのため，各磁気センサに対してキャリブレーションを行った．
+まず，空間内の一点に対して磁気センサを回転させたときのデータを取得する．
+次に，取得したデータに対して最小二乗法を用いた球面フィッティングを行い，次式で表される球面の中心座標から3軸のオフセット値を算出する．
+\begin{equation}
+(B_x-x_0)^2+(B_y-y_0)^2+(B_z-z_0)^2=R^2
+\end{equation}
+ここで，$B_x$，$B_y$，$B_z$は各軸の磁気強度，$x_0$，$y_0$，$z_0$は球の中心座標，$R$は球の半径を表す．
+最小二乗法により求めた球の中心座標を，各軸のオフセット値として使用する．
+次に各軸ごとに最大値と最小値の差を取ることで，3軸のスケール値
+$\displaystyle s_{x}$，$\displaystyle s_{y}$，$\displaystyle s_{z}$
+を計算する．
+最後に，求めたこれらの係数をもとに3軸の出力値
+$\displaystyle B_{out}=[ B_{x} ,B_{y} ,B_{z}]$
+に対し，以下の計算を行うことでバイアスを取り除いた補正値
+$\displaystyle B_{c}'=[ B_{x}',B_{y}',B_{z}' ]$
+を得る．
 
-\section{ガウス過程回帰による磁気地図構築}
-あ
+\begin{equation}
+\displaystyle B_{x}^{'} \ =\ 2r\ \frac{( B_{x} -x_{0})}{s_{x}}
+\end{equation}
+\begin{equation}
+\displaystyle B_{y}^{'} \ =\ 2r\ \frac{( B_{y} -y_{0})}{s_{y}}
+\end{equation}
+\begin{equation}
+\displaystyle B_{z}^{'} \ =\ 2r\ \frac{( B_{z} -z_{0})}{s_{z}}
+\end{equation}
+ここで，$\displaystyle r$は使用したセンサの中の一つを
+球面フィッティングにより求めた球の半径である．
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}[b]{0.44\columnwidth}
+    \centering
+    \includegraphics[width=\linewidth]{imu_data.png}
+    \caption{Raw magnetometer data}
+    \label{fig:imu_accel}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.46\columnwidth}
+    \centering
+    \includegraphics[width=\linewidth]{mag_mod.png}
+    \caption{Calibrated magnetometer data}
+    \label{fig:imu_gyro}
+  \end{subfigure}
+  \caption{Comparison between raw and calibrated data}
+  \label{fig:imu_comparison}
+\end{figure}
+本研究ではTDK InvenSense 社製のMPU-9250を3つ使用したが，
+\cref{fig:imu_comparison}に示すように，キャリブレーションを行うことで
+各センサの補正値が一致することを確認した．
+また，磁気センサから取得した磁気強度には観測ノイズが含まれるため，キャリブレーション後の磁気強度に対して一次ローパスフィルタ(LPF)を適用する．
+\begin{equation}
+B_t''=aB_t'+(1-a)B_{t-1}''
+\end{equation}
+ここで，$B_t'$は時刻$t$におけるキャリブレーション後の磁気強度，$B_t''$は時刻$t$におけるLPF適用後の磁気強度，$B_{t-1}''$は前回のLPF適用後の磁気強度，$a$はフィルタ係数を表す．
+本研究では，$a=0.5$とし，3軸それぞれの磁気強度に対してLPFを適用した．
+
+\section{ガウス過程回帰による磁気地図作成}
+磁気地図は走行環境で取得できる磁気強度の分布を格子地図の各グリッドごとに格納した地図である．
+磁気センサで取得されるデータは離散的であり，走行経路以外の地点では磁気強度を取得できないため，自己位置推定を行うことが困難である．
+そこで本研究では，Akaiらの手法\cite{akai2015gaussian}を参考に，GPRを用いて磁気地図を構築する．
+事前走行で得た磁気強度をもとに，走行経路及びその周辺における未観測地点の磁気強度をGPRにより補完することで磁気地図を作成する．
+以下に磁気地図を作成する流れを示す．
+
 \subsection{磁気強度の取得}
+磁気地図を構築するために，まず3.4節で説明した手法を用いて幾何地図を作成する．
+次に，作成した幾何地図を用いてLiDAR MCLによる自己位置推定を行いながら磁気強度を取得する．
+このとき，LiDAR MCLによって得られた自己位置推定結果と，キャリブレーション後の磁気強度をrosbagを用いて記録する．
+rosbagは，ROSで配信されてるセンサデータや自己位置推定結果などのトピックを，タイムスタンプとともに記録・保存できるツールである．
+記録したデータは後から再生でき，実環境で取得したセンサデータを用いて自己位置推定プログラムを動作させることができる．
+また，磁気地図の構築はオフラインで行うため，記録したデータ全体を参照し，タイムスタンプに基づいて自己位置推定結果と磁気強度を対応付けることができる．
+本研究では，磁気センサの3軸出力のうち，姿勢変化の影響を受けにくい鉛直成分$\displaystyle B_{z}^{''}$を使用する．
+また，各時刻におけるロボット位置と磁気強度を対応づけたデータセットを作成する．
+これにより，観測位置$\displaystyle (x_i, y_i)$とその位置で取得された磁気強度$\displaystyle B_{z,i}^{'}$の組
+\[
+\left\{(x_i,y_i,B_{z,i}^{'})\right\}_{i=1}^{N}
+\]
+をGPRの学習データとして用いた．
+
 \subsection{ガウス過程回帰を用いた磁気地図構築}
+取得した磁気観測データに対してGPRを適用し，各位置における磁気強度の予測平均値および予測分散を推定することで磁気地図を構築した．
+GPRでは，観測済み位置における磁気強度だけでなく，未観測位置においても周辺観測点との相関に基づいて磁気強度を推定できる．
+このため，走行によって直接計測していない位置についても連続的な磁気地図を生成することが可能である．
+
+\cref{fig:mag_gpr_comparison}に，取得した磁気観測データおよびGPRによって構築した磁気地図の例を示す．
+\cref{fig:mag_raw}は取得した生の磁気観測データを示しており，磁気強度は走行軌跡上でのみ観測されていることがわかる．
+これに対し，\cref{fig:mag_gpr_standard}は通常のGPRによって補間した結果，\cref{fig:mag_gpr_fixed}は長さスケール$\displaystyle l$を固定したGPRによって補間した結果である．
+長さスケールを固定することで，観測点密度の偏りによる局所的な過学習を抑えつつ，磁気強度分布の全体的な傾向を保持した磁気地図を構築できる．
+\begin{equation}
+\displaystyle
+k(\mathbf{x}_i, \mathbf{x}_j)= \sigma_f^2 \exp\left(-\frac{r^2}{2l^2}\right)
+\label{rbf_kernel}
+\end{equation}
+
+ここで，$\displaystyle r$は学習データ間の距離，$\displaystyle \sigma_f$は信号分散，$\displaystyle l$は長さスケールを表すハイパーパラメータである．
+$\displaystyle \sigma_f$はデータの変動の大きさを，$\displaystyle l$は位置の変化に対して磁気強度がどの程度滑らかに変化するかを決定する．
+これらのハイパーパラメータは最尤推定により最適化を行うが，本研究では$\displaystyle l$をマップごとに固定した．
+これは，環境によって磁気強度の取得範囲や観測点密度が異なり，自由に最適化すると局所的な過学習や過度な平滑化が生じる可能性があるためである．
+
+\begin{figure}[t]
+    \centering
+
+    % 上段中央：生データ
+    \begin{subfigure}[b]{0.55\columnwidth}
+        \centering
+        \includesvg[width=\linewidth,inkscapelatex=false]{raw_data.svg}
+        \caption{Raw magnetic data}
+        \label{fig:mag_raw}
+    \end{subfigure}
+
+    \vspace{3mm}
+
+    % 下段左：通常のGPR
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includesvg[width=\linewidth,inkscapelatex=false]{mag_gpr_def.svg}
+        \caption{Standard GPR}
+        \label{fig:mag_gpr_standard}
+    \end{subfigure}
+    \hfill
+    % 下段右：lを固定したGPR
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includesvg[width=\linewidth,inkscapelatex=false]{static_mag_gpr.svg}
+        \caption{GPR with fixed $l$}
+        \label{fig:mag_gpr_fixed}
+    \end{subfigure}
+
+    \caption{Comparison of magnetic field maps generated using GPR}
+    \label{fig:mag_gpr_comparison}
+\end{figure}
+
 
 \section{局所GPRを用いた大規模磁気地図作成}
 あ
 \subsection{K-means法による観測データのクラスタリング}
 \subsection{局所GPRを用いた磁気地図構築}
+本研究では，Akaiらの手法\cite{akai2015gaussian}を参考に，GPRを用いて磁気地図を構築する．
+しかし，すべての磁気データを用いてGPRを実行した場合，学習データ数を$N$とすると，学習時の計算量は一般に
+$O(N^3)$となる．
+そのため，観測点数が増加すると計算時間およびメモリ使用量が急激に増大し，大規模環境への適用が困難となる．
+そこで本研究では，観測位置を複数の領域に分割し，各領域に対して独立したGPRモデルを構築する．
+はじめに，観測位置を入力として，$K$-means法により観測点を$K$個のクラスタに分類する．
+各クラスタに含まれる観測点を用いて，磁気強度の観測値を出力とする局所GPRモデルを学習する．
+ただし，クラスタ内の観測点のみを用いて学習した場合，
+クラスタ境界付近において隣接するモデル間の予測値が不連続になる可能性がある．
+そこで，各クラスタに属する観測点に加えて，観測点から一定距離以内に存在する点を追加学習データとして使用する．
+対象クラスタ$c$の観測点集合を
+$\mathcal{D}_c$としたとき，追加する観測点$\bm{x}_j$は，
+\[
+\min_{\bm{x}_i \in \mathcal{D}_c}
+\left\|
+\bm{x}_j-\bm{x}_i
+\right\|_2
+< d_{\mathrm{th}}
+\]
+を満たす点とする．
+隣接領域の観測点を重複して学習に用いることで，クラスタ境界付近における予測値の急激な変化を抑制する．
+各局所GPRモデルはRBFカーネルを用いて独立的に学習を行う．
+学習後は，地図上の各予測位置$\bm{x}^{*}$に対して，使用した$K$-meansモデルにより所属クラスタを決定する．
+その位置における磁気強度の予測平均及び予測分散を，対応する局所GPRモデルから取得し，
+地図上のすべて位置について各クラスタごとに計算することで磁気地図を構築する．
 
 \section{磁気強度に基づく自己位置推定}
-あ
+磁気地図に基づきMCLによる自己位置推定を行う．
+磁気センサで観測した$\displaystyle B_{z}^{'}$と磁気地図との照合
+を行うため，次式の尤度関数により各パーティクルごとに尤度$\displaystyle \omega$の算出する．
+\begin{equation}
+\displaystyle \omega_{i} =\frac{1}{\sqrt{2\pi } \sigma }\exp\left( -\frac{\left(\hat{B}_{z} -B_{z}^{'}\right)^{2}}{2\sigma ^{2}}\right)
+\end{equation}
+\begin{equation}
+\displaystyle \omega =\prod _{i=1}^{3} \omega _{i}
+\end{equation}
+ここで，$\displaystyle \hat{B}_{z}$は各パーティクルが磁気地図から参照している磁気強度，
+$\displaystyle \sigma$は分散，$\displaystyle w_{i}$は各磁気センサごとの尤度を表す．
+上記の観測モデルに基づいて各パーティクルに重み付けを行い，重み付け平均により
+自己位置を算出する．
+
 \section{LiDARと磁気強度に基づく自己位置推定の統合}
-あ
+LiDARと磁気を組み合わせるために，各パーティクルに対して，LiDAR観測モデル及び磁気観測モデルに
+基づきそれぞれの尤度を算出する．
+次に，各センサごとに算出した尤度をそれぞれの最尤値で正規化し，センサ間での尤度のスケールを統一した．
+正規化後，LiDARと磁気センサの尤度の積から両センサの尤度を統合した重み$\displaystyle \omega_t^{(i)}$を算出する．
+ここで，
+$p(z_t^{\text{LiDAR}} \mid x_t^{(i)})$ および
+$p(z_t^{\text{Mag}} \mid x_t^{(i)})$
+はそれぞれ，
+第 $i$ パーティクルに対する
+LiDAR 観測および磁気観測の尤度を表す．
+算出した重みを用いて自己位置推定を行う．
+\begin{equation}
+\displaystyle
+\omega_t^{(i)}
+\propto
+p\!\left(z_t \mid x_t^{(i)}\right)
+=
+p\!\left(z_t^{\text{LiDAR}} \mid x_t^{(i)}\right)
+p\!\left(z_t^{\text{Mag}} \mid x_t^{(i)}\right)
+ \label{fusion_weight}
+\end{equation}
+
 \section{実環境における自己位置推定実験}
 \subsection{実験方法}
 本研究では，実環境の屋内外と人混み環境の屋外において有効な位置推定手法であるかを評価するため，
