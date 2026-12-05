@@ -242,7 +242,7 @@ m_{u,v}=z_{hit}exp\left(\frac{dist^{2}}{2\sigma ^{2}}\right)+( 1-z_{hit})
 \end{equation}
 ここで，$z_{hit}$はガウス分布によるLiDARの重みを表し，観測のノイズや外れ値を考慮するためのパラメータである．
 また$m_{u,v}$は地図上の位置$u$，$v$における地図の占有確率を示す．
-$\sigma $はガウス分布の分散であり，占有の広がりを決定する要因である．
+$\sigma ^{2}$はガウス分布の分散であり，占有の広がりを決定する要因である．
 SLAMパッケージによる地図と占有格子地図に変換した地図を\cref{fig:gridmap}，\cref{fig:geomap}に示した．
 \begin{figure}[t]
  \begin{minipage}{0.49\hsize}

@@ -5,17 +5,17 @@ LiDARとの統合}
 
 
 \section{はじめに}
-本章では，人混み環境においてもロバストな自己位置推定を実現を目的として，磁気強度を用いた自己位置推定の開発及びLiDARと統合した自己位置推定手法を提案する．
+本章では，人混み環境においてもロバストな自己位置推定の実現を目的として，磁気強度を用いた自己位置推定の開発及びLiDARと統合した自己位置推定手法を提案する．
 はじめに３つの磁気センサを用いて地図作成及び自己位置推定を行うために，磁気センサのキャリブレーションを行う．
 次に，走行環境の磁気強度を格子地図に格納した磁気地図の作成方法及び磁気地図に基づく自己位置推定手法を述べる．
-磁気強度を用いた自己位置推定とLiDARによる自己位置位置推定との精度を比較し，本手法の精度評価を行う．
+磁気強度を用いた自己位置推定とLiDARによる自己位置推定との精度を比較し，本手法の有効性を検証する．
 最後に，人混み環境においてLiDARと磁気を統合した自己位置推定の提案を行い，本手法の有用性を考察する．
 
 \section{磁気センサのキャリブレーション}
 本研究では，磁気地図構築及び自己位置推定を行う際に，複数の磁気センサを使用する．
 ここで，各センサ間で測定される磁気強度に差があると，正確な磁気地図構築や自己位置推定が困難になる．
-そのため，各磁気センサに対してキャリブレーションを行った．
-まず，空間内の一点に対して磁気センサを回転させたときのデータを取得する．
+そのため，各磁気センサに対してキャリブレーションを行う．
+まず，空間内の一点で磁気センサを回転させたときのデータを取得する．
 次に，取得したデータに対して最小二乗法を用いた球面フィッティングを行い，次式で表される球面の中心座標から3軸のオフセット値を算出する．
 \begin{equation}
 (B_x-x_0)^2+(B_y-y_0)^2+(B_z-z_0)^2=R^2
@@ -28,19 +28,19 @@ $s_{x}$，$s_{y}$，$s_{z}$
 最後に，求めたこれらの係数をもとに3軸の出力値
 $B_{out}=[ B_{x} ,B_{y} ,B_{z}]$
 に対し，以下の計算を行うことでバイアスを取り除いた補正値
-$B_{c}'=[ B_{x}',B_{y}',B_{z}' ]$
+$B_{c}^{'}=[ B_{x}',B_{y}',B_{z}' ]$
 を得る．
 
 \begin{equation}
-B_{x}' \ =\ 2r\ \frac{( B_{x} -x_{0})}{s_{x}}
+B_{x}^{'} \ =\ 2r\ \frac{( B_{x} -x_{0})}{s_{x}}
 \end{equation}
 \begin{equation}
-B_{y}' \ =\ 2r\ \frac{( B_{y} -y_{0})}{s_{y}}
+B_{y}^{'} \ =\ 2r\ \frac{( B_{y} -y_{0})}{s_{y}}
 \end{equation}
 \begin{equation}
-B_{z}' \ =\ 2r\ \frac{( B_{z} -z_{0})}{s_{z}}
+B_{z}^{'} \ =\ 2r\ \frac{( B_{z} -z_{0})}{s_{z}}
 \end{equation}
-ここで，$r$は使用したセンサの中の一つを
+ここで，$r$は使用したセンサの中の一つを基準とし，
 球面フィッティングにより求めた球の半径である．
 \begin{figure}[t]
   \centering
@@ -62,7 +62,13 @@ B_{z}' \ =\ 2r\ \frac{( B_{z} -z_{0})}{s_{z}}
 \end{figure}
 本研究ではTDK InvenSense 社製のMPU-9250を3つ使用したが，
 \cref{fig:imu_comparison}に示すように，キャリブレーションを行うことで
-各センサの補正値が一致することを確認した．
+各センサの出力値のばらつきが低減されていることを確認した．
+また，磁気センサから取得した磁気強度には観測ノイズが含まれるため，キャリブレーション後の磁気強度に対してローパスフィルタ(LPF)を適用した．
+% \begin{equation}
+% B_t''=aB_t'+(1-a)B_{t-1}''
+% \end{equation}
+% ここで，$B_t'$は時刻$t$におけるキャリブレーション後の磁気強度，$B_t''$は時刻$t$におけるLPF適用後の磁気強度，$B_{t-1}''$は前回のLPF適用後の磁気強度，$a$はフィルタ係数を表す．
+% 本研究では，$a=0.5$とし，3軸それぞれの磁気強度に対してLPFを適用した．
 
 \section{ガウス過程回帰による磁気地図作成}
 磁気地図は走行環境で取得できる磁気強度の分布を格子地図の各グリッドごとに格納した地図である．
@@ -73,14 +79,14 @@ B_{z}' \ =\ 2r\ \frac{( B_{z} -z_{0})}{s_{z}}
 
 \subsection{磁気強度の取得}
 磁気地図を構築するために，まず3.4節で説明した手法を用いて幾何地図を作成する．
-次に，作成した幾何地図を用いてLiDAR MCLによる自己位置推定を行いながら走行経路周辺の磁気強度を網羅的に取得する．
-このとき，LiDAR MCLによって得られた自己位置推定結果と，キャリブレーション後の磁気強度をrosbagを用いて記録する．
-rosbagは，ROSで配信されてるセンサデータや自己位置推定結果などのトピックを，タイムスタンプとともに記録・保存できるツールである．
+次に，作成した幾何地図を用いてLiDAR MCL及びAMCL(ROS1)による自己位置推定を行いながら走行経路周辺の磁気強度を網羅的に取得する．
+このとき，自己位置推定結果と，キャリブレーション後の磁気強度をrosbagを用いて記録する．
+rosbagは，ROSで配信されるセンサデータや自己位置推定結果などのトピックを，タイムスタンプとともに記録・保存できるツールである．
 記録したデータは後から再生でき，実環境で取得したセンサデータを用いて自己位置推定プログラムを動作させることができる．
 また，磁気地図の構築はオフラインで行うため，記録したデータ全体を参照し，タイムスタンプに基づいて自己位置推定結果と磁気強度を対応付けることができる．
-本研究では，磁気センサの3軸出力のうち，姿勢変化の影響を受けにくい鉛直成分$B_z''$を使用する．
-また，LiDAR MCLによって得られる自己位置はロボットの位置であるため，磁気センサの取り付け位置を考慮する必要がある．
-そこで，ロボットの位置及び姿勢角と，ロボット座標系における磁気センサの取り付け位置を用いて，磁気センサの位置を次式により算出する．
+本研究では，磁気センサの3軸出力のうち，水平方向の姿勢角の変化の影響を受けにくい鉛直成分$B_z^{'}$を使用する．
+また，自己位置推定によって得られた結果はロボットの位置であるため，磁気センサの取り付け位置を考慮する必要がある．
+そこで，ロボットの位置及び姿勢と，ロボット座標系における磁気センサの取り付け位置を用いて，磁気センサの位置を次式により算出する．
 \begin{equation}
 \begin{pmatrix}
 x_i \\
@@ -97,10 +103,10 @@ d_x\cos\theta-d_y\sin\theta \\
 d_x\sin\theta+d_y\cos\theta
 \end{pmatrix}
 \end{equation}
-ここで，$(x_r,y_r)$はLiDAR MCLによって推定したロボットの位置，$\theta$はロボットの姿勢角，$(d_x,d_y)$はロボット座標系における磁気センサの取り付け位置，$(x_i,y_i)$は地図座標系における磁気センサの観測位置を表す．
-このようにして求めた各時刻における磁気センサの位置$(x_i,y_i)$と，その位置で取得された磁気強度$B_{z,i}''$の組を$N$個取得し，
+ここで，$(x_r,y_r)$はLiDAR MCLによって推定したロボットの位置，$\theta$はロボットの姿勢，$(d_x,d_y)$はロボット座標系における磁気センサの取り付け位置，$(x_i,y_i)$は地図座標系における磁気センサの観測位置を表す．
+このようにして求めた各時刻における磁気センサの位置$(x_i,y_i)$と，その位置で取得された磁気強度$B_{z,i}^{'}$の組を$N$個取得し，
 \begin{equation}
-\left\{(x_i,y_i,B_{z,i}'')\right\}_{i=1}^{N}
+\left\{(x_i,y_i,B_{z,i}^{'})\right\}_{i=1}^{N}
 \end{equation}
 式(4.6)のデータセットを作成した．
 
@@ -128,6 +134,7 @@ r=\sqrt{\sum_{q=1}^{Q}\frac{(x_q-x_q')^2}{l_q^2}}
 \cref{fig:mag_gpr_comparison}に，取得した磁気強度データおよびGPRによって構築した磁気地図の例を示す．
 \cref{fig:mag_raw}は取得した生の磁気強度データ，\cref{fig:mag_gpr_standard}は通常のGPRによって補間した結果，\cref{fig:mag_gpr_fixed}は$l$を固定したGPRによって補間した結果である．
 $l$を調整することで，磁気強度分布の過度な平滑化が抑制され，生の磁気強度データに近い磁気強度分布が得られていることがわかる．
+
 \begin{figure}[t]
     \centering
 
@@ -162,22 +169,23 @@ $l$を調整することで，磁気強度分布の過度な平滑化が抑制�
 \end{figure}
 
 
-\section{局所GPRを用いた大規模磁気地図作成}
-\begin{figure}[h]
-  \centering
-  \includesvg[width=0.7\columnwidth,,
-        inkscapelatex=false]{magnetic_gpr.svg}
-  \caption{Integration of laboratory systems and ROS}
-  \label{fig:shm_ros}
-\end{figure}
-
-\subsection{K-means法による観測データのクラスタリング}
-\subsection{局所GPRを用いた磁気地図構築}
-本研究では，Akaiらの手法\cite{akai2015gaussian}を参考に，GPRを用いて磁気地図を構築する．
-しかし，すべての磁気データを用いてGPRを実行した場合，学習データ数を$N$とすると，学習時の計算量は一般に
+\section{局所GPRを用いた大規模環境の磁気地図作成}
+本研究では，GPRを用いて磁気地図を構築する．
+しかし，すべての磁気強度データを用いてGPRを実行した場合，学習データ数を$N$とすると，学習時の計算量は一般に
 $O(N^3)$となる．
 そのため，観測点数が増加すると計算時間およびメモリ使用量が急激に増大し，大規模環境への適用が困難となる．
+誘導変数法を用いたスパースガウス過程回帰による低コストな磁気地図作成も提案されているが\cite{takebayashi2021development}，誘導点の個数や配置によっては磁気地図の精度が低下する可能性がある．
 そこで本研究では，観測位置を複数の領域に分割し，各領域に対して独立したGPRモデルを構築する．
+以下に局所GPRによる磁気地図の作成方法を示す．
+\begin{figure}[h]
+  \centering
+  \includesvg[width=1.0\columnwidth,,
+        inkscapelatex=false]{magnetic_gpr.svg}
+  \caption{Overview of magnetic map construction using local GPR}
+  \label{fig:local_gpr}
+\end{figure}
+
+局所GPRを用いた磁気地図構築の流れを\cref{fig:local_gpr}に示す．
 はじめに，観測位置を入力として，$K$-means法により観測点を$K$個のクラスタに分類する．
 各クラスタに含まれる観測点を用いて，磁気強度の観測値を出力とする局所GPRモデルを学習する．
 ただし，クラスタ内の観測点のみを用いて学習した場合，
@@ -194,40 +202,35 @@ $\mathcal{D}_c$としたとき，追加する観測点$\bm{x}_j$は，
 \]
 を満たす点とする．
 隣接領域の観測点を重複して学習に用いることで，クラスタ境界付近における予測値の急激な変化を抑制する．
-各局所GPRモデルはRBFカーネルを用いて独立的に学習を行う．
+各局所GPRモデルはRBFカーネルを用いて独立して学習を行う．
 学習後は，地図上の各予測位置$\bm{x}^{*}$に対して，使用した$K$-meansモデルにより所属クラスタを決定する．
 その位置における磁気強度の予測平均及び予測分散を，対応する局所GPRモデルから取得し，
-地図上のすべて位置について各クラスタごとに計算することで磁気地図を構築する．
+地図上のすべての位置について各クラスタごとに計算することで磁気地図を構築する．
 
 \section{磁気強度に基づく自己位置推定}
 磁気地図に基づきMCLによる自己位置推定を行う．
-磁気センサで観測した$\displaystyle B_{z}^{'}$と磁気地図との照合
-を行うため，次式の尤度関数により各パーティクルごとに尤度$\displaystyle \omega$の算出する．
+動作モデルに基づいたパーティクルの更新及びリサンプリングについては，3.5節で説明したLiDAR MCLと同様の手法を用いる．
+磁気強度に基づく尤度計算では，各パーティクルの位置及び姿勢から磁気センサごとの観測位置を算出し，磁気地図から各観測位置における磁気強度を参照する．
+各磁気センサで観測した$B_{z,i}^{'}$と磁気地図との照合
+を行うため，次式の尤度関数により各パーティクルごとに尤度$\omega$を算出する．
 \begin{equation}
-\displaystyle \omega_{i} =\frac{1}{\sqrt{2\pi } \sigma }\exp\left( -\frac{\left(\hat{B}_{z} -B_{z}^{'}\right)^{2}}{2\sigma ^{2}}\right)
+\omega_{i} =\frac{1}{\sqrt{2\pi } \sigma }\exp\left( -\frac{\left(\hat{B}_{z,i} -B_{z,i}^{'}\right)^{2}}{2\sigma ^{2}}\right)
 \end{equation}
 \begin{equation}
-\displaystyle \omega =\prod _{i=1}^{3} \omega _{i}
+\omega =\prod _{i=1}^{3} \omega _{i}
 \end{equation}
-ここで，$\displaystyle \hat{B}_{z}$は各パーティクルが磁気地図から参照している磁気強度，
-$\displaystyle \sigma$は分散，$\displaystyle w_{i}$は各磁気センサごとの尤度を表す．
+ここで，$\hat{B}_{z,i}$は各パーティクルが磁気地図から参照している磁気強度，
+$\sigma ^{2}$は分散，$\omega_{i}$は各磁気センサごとの尤度を表す．
 上記の観測モデルに基づいて各パーティクルに重み付けを行い，重み付け平均により
 自己位置を算出する．
 
 \section{LiDARと磁気強度に基づく自己位置推定の統合}
-LiDARと磁気を組み合わせるために，各パーティクルに対して，LiDAR観測モデル及び磁気観測モデルに
+LiDARと磁気を統合した自己位置推定を行うため，各パーティクルに対して，LiDAR観測モデル及び磁気観測モデルに
 基づきそれぞれの尤度を算出する．
-次に，各センサごとに算出した尤度をそれぞれの最尤値で正規化し，センサ間での尤度のスケールを統一した．
-正規化後，LiDARと磁気センサの尤度の積から両センサの尤度を統合した重み$\displaystyle \omega_t^{(i)}$を算出する．
-ここで，
-$p(z_t^{\text{LiDAR}} \mid x_t^{(i)})$ および
-$p(z_t^{\text{Mag}} \mid x_t^{(i)})$
-はそれぞれ，
-第 $i$ パーティクルに対する
-LiDAR 観測および磁気観測の尤度を表す．
-算出した重みを用いて自己位置推定を行う．
+次に，LiDARと磁気では観測モデルが異なることから，各センサごとに算出した尤度をそれぞれの最尤値で正規化し，センサ間での尤度のスケールを統一した．
+正規化後，LiDARと磁気センサの尤度の積から両センサの尤度を統合した重み$\omega_t^{(i)}$を算出する．
+このときLiDARと磁気センサの観測がパーティクルの状態を条件として互いに独立であると仮定する．
 \begin{equation}
-\displaystyle
 \omega_t^{(i)}
 \propto
 p\!\left(z_t \mid x_t^{(i)}\right)
@@ -236,50 +239,116 @@ p\!\left(z_t^{\text{LiDAR}} \mid x_t^{(i)}\right)
 p\!\left(z_t^{\text{Mag}} \mid x_t^{(i)}\right)
  \label{fusion_weight}
 \end{equation}
+ここで，
+$p(z_t^{\text{LiDAR}} \mid x_t^{(i)})$ および
+$p(z_t^{\text{Mag}} \mid x_t^{(i)})$
+はそれぞれ，
+第 $i$ パーティクルに対する
+LiDAR 観測および磁気観測の尤度を表す．
+算出した重みを用いて自己位置推定を行う．
 
 \section{実環境における自己位置推定実験}
+
+\begin{figure}[t]
+    % 下段左：通常のGPR
+    \begin{subfigure}[b]{0.5\columnwidth}
+        \centering
+        \includesvg[width=\linewidth,angle=270,inkscapelatex=false]{keio.svg}
+        \caption{Shopping center path}
+        \label{fig:shopping_centerpath}
+    \end{subfigure}
+    % 下段右：lを固定したGPR
+    \begin{subfigure}[b]{0.38\columnwidth}
+        \centering
+        \includesvg[width=\linewidth,inkscapelatex=false]{expo25.svg}
+        \caption{Expo path}
+        \label{fig:expo_path}
+    \end{subfigure}
+
+    \caption{Path used for Experiment}
+    \label{fig:expo_experiment}
+\end{figure}
+\subsection{実験目的}
+本実験は，人混み環境においてもロバストな自己位置推定を実現するために開発した，磁気強度に基づく自己位置推定及びLiDARと磁気強度を統合した自己位置推定について，
+実環境の屋内外と人混み環境における有効性を検証することを目的とする．
 \subsection{実験方法}
-本研究では，実環境の屋内外と人混み環境の屋外において有効な位置推定手法であるかを評価するため，
-開発した磁気強度に基づく自己位置推定と提案するLiDARと磁気を統合した自己位置推定の評価を行った．
-実験は，調布市のショッピングセンタと大阪・関西万博の会場内で実施した．
+本実験は，調布市のショッピングセンタと大阪・関西万博の会場内の２つの実環境で実施した．
+\cref{fig:shopping_centerpath}，\cref{fig:expo_path}の2つの経路で評価を行った．
 はじめに，ロボットが地図作成のための経路と実験用の経路を走行し，磁気強度，オドメトリ，LiDARによる
 点群情報，そして混雑時の万博ではichimillによるGNSSのデータをrosbagに記録した．
 その後，rosbagから幾何地図及び磁気地図を作成した．
 最後に，実験用のrosbagから位置推定精度の検証を行った．
-ショッピングセンタや万博会場ではLiDAR MCLの結果を真値とし，
-混雑時の万博会場ではGNSSデータを真値の軌跡として扱った．
-特に，LiDAR MCL（ESS＝0.99）と比較して，LiDAR MCL，Mag MCL，LiDAR-Mag MCLの3手法を比較した．
-各手法のESSの閾値は0.9，パーティクル数は500個とし，屋内地図のグリッドサイズは0.1[m]，
-磁気地図および屋外地図のグリッドサイズは0.2[m]とした．
+ショッピングセンタや万博会場ではESSの閾値を0.99としたLiDAR MCLによる自己位置推定結果を評価基準とし，
+混雑時の万博会場ではGNSSによって得られた軌跡を評価基準とした．
+これらの評価基準に対して，LiDAR MCL，Mag MCL，LiDAR-Mag MCLの3手法の自己位置推定と比較した．
+各手法のESSの閾値は0.9，パーティクル数は500個とし，幾何地図及び磁気地図のグリッドサイズは0.2[m]とした．
+また，ショッピングセンタでは局所GPR，万博会場ではGPRを用いて磁気地図を構築した．
 
 \subsection{実験結果}
+ショッピングセンタ及び万博会場の実験結果を\cref{tab:error_shopping}，\cref{tab:error_expo_low}に,
+軌跡を\cref{fig:shoping_data}，\cref{fig:expo_data}に示す．
+また混雑時における万博会場の各位置推定ごとの軌跡を\cref{fig:people_expo}に示す．
+磁気強度変化が大きいショッピングセンタにおいては，Mag MCLが\cref{fig:shoping_data}よりオドメトリの位置推定誤差を補正していることがわかる．
+また，\cref{tab:error_shopping}より，Mag MCLのMAEは0.21[m]，RMSEは0.23[m]であり，LiDAR MCLの推定結果に近い位置推定結果が得られた．
+Akaiらが報告した位置誤差0.8[m]以下を実環境で達成したことから，
+今回開発した磁気強度に基づく自己位置推定が実環境において有効であると示した．
+また，\cref{tab:error_expo_low}及び\cref{fig:expo_data}より，
+通常時の万博会場ではLiDAR MCLによる自己位置推定が破綻し，最大誤差が54.07[m]に達していることが確認できる．
+一方で，Mag MCL及びLiDAR-Mag MCLの最大誤差はそれぞれ3.64[m]，4.14[m]であり，
+大きな位置推定誤差が抑制されていることがわかる．
+さらに，LiDAR-Mag MCLではMag MCLと比較してMAEが2.26[m]から0.78[m]，
+RMSEが2.49[m]から1.29[m]に減少した．
+このことから，LiDARと磁気情報を統合することで，
+磁気強度のみに基づく自己位置推定よりも位置推定誤差を低減できることが示された．
+さらに，\cref{fig:people_expo}に示す混雑時の万博会場の軌跡から，
+ESSの閾値を0.99のLiDAR MCLでは自己位置推定が失敗しているのに対し，
+Mag MCLおよびLiDAR-Mag MCLはGNSS軌跡に近い位置推定結果が得られていることがわかる．
+以上の結果から，異なるセンサ情報を統合することにより，人混みなどの動的環境が存在する環境においても安定した自己位置推定が可能であることを示した．
+
+\begin{figure}[H]
+    \centering
+    \includesvg[width=0.5\columnwidth,inkscapelatex=false]{keio_data.svg}
+    \caption{Robot trajectories estimated by LiDAR MCL, Mag MCL, LiDAR-Mag MCL, and LiDAR MCL (ESS threshold= 0.99) in the shopping center}
+    \label{fig:shoping_data}
+\end{figure}
+
+
 % -----------------------------
 % Table 1: Shopping Center
 % -----------------------------
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Localization Error Statistics (shopping center)}
   \label{tab:error_shopping}
-  \renewcommand{\arraystretch}{1.2}
+  % \renewcommand{\arraystretch}{1.0}
   \begin{tabular}{|l|c|c|c|c|}
     \hline
     sensor & mae [m] & rmse [m] & std [m] & max [m] \\
     \hline
     LiDAR & 0.13 & 0.15 & 0.09 & 0.43 \\
     Mag   & 0.21 & 0.23 & 0.11 & 0.52 \\
-    LiDAR-Mag & 0.18 & 0.18 & 0.08 & 0.38 \\
+    LiDAR-Mag & 0.16 & 0.18 & 0.08 & 0.38 \\
     \hline
   \end{tabular}
 \end{table}
 
+\begin{figure}[H]
+    \centering
+    \includesvg[width=0.5\columnwidth,inkscapelatex=false]{lidar_expo.svg}
+    \caption{Robot trajectories estimated by LiDAR MCL, Mag MCL, LiDAR-Mag MCL, and LiDAR MCL (ESS threshold= 0.99) in the Expo environment}
+    \label{fig:expo_data}
+\end{figure}
+
+
+    % 下段右：lを固定したGPR
 % -----------------------------
 % Table 2: Expo (Low Crowd)
 % -----------------------------
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Localization Error Statistics (Expo)}
   \label{tab:error_expo_low}
-  \renewcommand{\arraystretch}{1.2}
+  \renewcommand{\arraystretch}{1.0}
   \begin{tabular}{|l|c|c|c|c|}
     \hline
     sensor & mae [m] & rmse [m] & std [m] & max [m] \\
@@ -290,42 +359,103 @@ p\!\left(z_t^{\text{Mag}} \mid x_t^{(i)}\right)
     \hline
   \end{tabular}
 \end{table}
+    % 下段左：通常のGPR
+% \begin{figure}[t]
+%     \centering
+%     \includesvg[width=0.4\columnwidth,inkscapelatex=false]{lidar_expo.svg}
+%     \caption{Robot trajectories estimated by LiDAR MCL, Mag MCL, LiDAR-Mag MCL, and LiDAR MCL (ESS = 0.99) in the Expo environment}
+%     \label{fig:mag_gpr_standard}
+% \end{figure}
 
-\begin{figure}[htbp]
-  \centering
-  % figures/sample.png を置くか、パスを差し替え
-  \includegraphics[width=0.3\columnwidth]{lidar_mag_plot.png}
-  \caption{Robot trajectories estimated by Mag MCL, LiDAR-Mag MCL, LiDAR MCL (ESS = 0.99), and GNSS in the crowded Expo environment}
-  \label{fig:sample}
+
+\begin{figure}[H]
+    \centering
+    \includesvg[width=0.5\columnwidth,inkscapelatex=false]{gnss.svg}
+    \caption{Robot trajectories estimated by Mag MCL, LiDAR-Mag MCL, LiDAR MCL (ESS threshold= 0.99), and GNSS in the crowded Expo environment}
+    \label{fig:people_expo}
 \end{figure}
 
-ショッピングセンタ及び万博会場実験結果を\cref{tab:error_shopping}，
-\cref{tab:error_expo_low}に,
-混雑時における万博会場の各位置推定ごとの軌跡を\cref{fig:sample}に示す．
-\cref{tab:error_shopping}より磁気強度変化が大きいショッピングにおいては，Mag MCLが
-LiDAR MCLの自己位置推定と同程度の位置推定精度を実現した．
-Akaiらが報告した位置誤差0.8[m]以下を実環境で達成したことから，
-今回開発した磁気による自己位置推定が実環境において有効であると示した．
-また\cref{tab:error_expo_low}にから，
-ESSが0.9のLiDAR MCLでは自己位置推定が破綻していることが確認できる．
-一方で，Mag MCL及びLiDAR-Mag MCLでは若干の誤差が生じているものの，
-安定した位置推定が実行できている．
-さらに，\cref{fig:sample}に示す混雑時の万博会場の軌跡から，
-ESS=0.99のLiDAR MCLでは自己位置推定が失敗しているのに対し，
-Mag MCLおよびLiDAR-Mag MCLはGNSS軌跡に追従しており，
-本手法が人混み環境においても有効であることを示した．
-最後に，LiDAR-Mag MCLはMag MCLと比較してRMSEが小さいく，
-GNSSの軌跡により近いことから精度が向上していることがわかる．
-したがって異なるセンサ情報を統合することにより，
-より高精度かつ安定した自己位置推定が可能であることを示した．
 
-\begin{table}[htbp]
+\section{考察}
+実験結果から，本研究で開発した磁気強度に基づく自己位置推定およびLiDARと磁気強度を統合した自己位置推定の
+実環境の屋内外および人混み環境における有効性が示された．
+以下では，各手法の位置推定精度に影響した要因と，今後LiDAR MCLの位置推定失敗を検知するための指標について考察する．
+まず，ショッピングセンタに比較して万博会場のMag MCLの位置推定精度が低かった要因を考察する．
+\cref{fig:magmap_comparison}より万博会場の磁気地図がショッピングセンタの磁気地図と比較して磁気強度の変化する箇所が少ないことから
+位置を識別するための磁気的特徴が少なく，位置推定精度が低下したと推察できる．
+また，ショッピングセンタの磁気地図構築時の磁気強度の変化幅が282.3[$\mu$T],万博会場では106.9[$\mu$T]であった．
+万博会場の磁気強度の空間的な変化が小さいため，異なる位置に存在するパーティクル間で尤度差が生じにくくなったことから，精密性が低下したため位置推定誤差が大きくなったと考えられる．
+\begin{figure}[t]
   \centering
-  \caption{Mean values of ESS, likelihood, and position variance ($\sqrt{\sigma_x^2+\sigma_y^2}$) for LiDAR MCL under different environments}
+
+  \begin{subfigure}[c]{0.30\linewidth}
+    \centering
+    \includegraphics[
+      height=8cm,
+      width=\linewidth,
+      keepaspectratio
+    ]{geomag_map.png}
+    \caption{Shopping center}
+    \label{fig:magmap_shopping}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[c]{0.60\linewidth}
+    \centering
+    \includegraphics[
+      height=8cm,
+      width=\linewidth,
+      keepaspectratio
+    ]{geomag_map.jpg}
+    \caption{Expo site}
+    \label{fig:magmap_expo}
+  \end{subfigure}
+
+  \caption{Comparison between the magnetic maps of
+  the shopping center and the Expo site.}
+  \label{fig:magmap_comparison}
+\end{figure}
+
+次に，LiDAR-Mag MCLは，実環境において安定した自己位置推定ができており，
+通常時や混雑時の万博会場においてもMag MCLよりも安定した挙動である．
+これは，LiDARと磁気情報を組み合わせることで尤度分布が鋭くなり，パーティクルごとの尤度差が顕著になることで，
+パーティクルが収束しやすくなったと考察できる．
+また，磁気強度に変化のある領域では，磁気情報によってパーティクルの存在範囲が限定されるため，
+LiDARによる誤った位置への収束が抑制されたと考えられる．
+さらに，\cref{fig:lidar_mag}に示すようにロボットが人混みを抜けて静的なランドマークが観測できた際には，
+真値付近に存在するパーティクルの尤度が高くなり，一時的にパーティクルが精密かつ正確な位置に収束したことで，
+人混み環境においても自己位置推定精度が向上したと考察する．
+以上より，LiDARと磁気情報が相互に観測情報を補完することで，
+自己位置推定のロバスト性の向上につながったと考える．
+\begin{figure}[H]
+  \centering
+  \includesvg[width=0.6\columnwidth,,
+        inkscapelatex=false]{lidar_mag.svg}
+  \caption{Particle convergence in LiDAR-Mag MCL when observing static structures}
+  \label{fig:lidar_mag}
+\end{figure}
+
+最後に，今後LiDARの自己位置推定が失敗したときの切り替え手法に向けて考察する．
+\cref{tab:lidar_env_comparison}は，LiDAR MCLのESS，尤度平均，
+およびパーティクルの広がりを示す指標$\sqrt{\sigma_x^2+\sigma_y^2}$の平均値
+をそれぞれ算出し，各環境ごとに示している．
+\cref{tab:lidar_ess99}は，ESSの閾値を0.99にしたLiDAR MCLが位置推定に失敗した混雑時の万博のデータを示している．
+\cref{tab:lidar_env_comparison}から，位置推定に成功したショッピングセンタと比較して，
+万博会場では尤度平均が低下し，パーティクルの広がりも大きいことが確認できる．
+これら2つの指標は，LiDAR MCLの位置推定失敗を検知する有効な指標となる．
+一方で，\cref{tab:lidar_ess99}では，パーティクルの広がりは小さい場合でも尤度平均が低下する.
+また\cref{fig:lidar_mismatch}に示すように，ESSの閾値を0.99にしたLiDAR MCLでは，観測された歩行者由来の点群が幾何地図上の柱と誤って照合され，自己位置推定が失敗した場面があった．
+このように，人混みなどの動的障害物に由来する点群が幾何地図上の障害物と誤って照合されることで，誤収束しているにもかかわらず，一時的に高い尤度が得られる可能性がある．
+したがって，これらの指標だけではLiDAR MCLの位置推定の成否を正しく判定できない可能性がある．
+そのため，磁気強度やWi-Fi信号強度などの異なる観測情報を用いた尤度評価に加え，
+Mag MCLやWi-Fi MCLのパーティクル分布から算出される誤差楕円内にLiDAR MCLの推定結果が含まれるかどうかといった指標を併用することで，
+よりロバストな自己位置推定の失敗検知が可能になると考える．
+\begin{table}[h]
+  \centering
+  \caption{Mean values of ESS, likelihood, and position spread ($\sqrt{\sigma_x^2+\sigma_y^2}$) for LiDAR MCL under different environments}
   \label{tab:lidar_env_comparison}
   \begin{tabular}{|c|c|c|c|}
     \hline
-    environment & ESS & likelihood & position variance [m] \\
+    environment & ESS & likelihood & position spread [m] \\
     \hline
     Shopping Center & 0.84 & 0.56 & 0.92 \\
     Expo & 0.84 & 0.08 & 15.93 \\
@@ -333,57 +463,26 @@ GNSSの軌跡により近いことから精度が向上していることがわ�
     \hline
   \end{tabular}
 \end{table}
-\begin{table}[htbp]
+\begin{table}[h]
   \centering
-  \caption{Mean values of ESS, likelihood, and position variance for LiDAR MCL (ESS = 0.99) in the crowded Expo environment}
+  \caption{Mean values of ESS, likelihood, and position spread for LiDAR MCL (ESS threshold= 0.99) in the crowded Expo environment}
   \label{tab:lidar_ess99}
   \begin{tabular}{|c|c|c|c|}
     \hline
-    environment & ESS & likelihood & position variance [m] \\
+    environment & ESS & likelihood & position spread [m] \\
     \hline
     Expo (Crowded) & 0.98 & 0.11 & 0.50 \\
     \hline
   \end{tabular}
 \end{table}
 
-\section{考察}
-実験結果から本研究で開発した磁気による自己位置推定および提案手法が実環境の屋内外および
-人混み環境において有効であると示した．
-一方で，ショッピングセンタに比べ万博会場のMag MCLの位置推定精度が低かった要因として，
-\cref{fig:magmap_comparison}より今回作成した磁気地図が万博会場だと磁気強度の変化する箇所が
-少ないため，ランドマークが少なく精度が低下したと推察できる．
-また，ショッピングセンタの磁気地図構築時の磁気強度の変化幅が282.3[$\displaystyle \mu$T],
-万博会場では106.9[$\displaystyle \mu$T]であり，万博会場の磁気強度の変動が小さいことが
-精度低下の要因だと考える．
-LiDAR-Mag MCLは，実環境において安定した自己位置推定ができており，
-通常時や混雑時の万博会場においてもMag MCLよりも安定した挙動である．
-これは，LiDARと磁気情報を組み合わせることで尤度分布が鋭くなり，パーティクルごとの尤度差が顕著になり収束しやすくなったと考察できる．
-また，磁気強度に変化のある領域では，パーティクルが局所的に収束する．
-よって，LiDARが安定的に観測できる構造物を識別しやすくなる．
-さらに，ロボットが人混みを抜けてランドマークが観測できた際には，
-真値付近に存在するパーティクルの尤度が高くなることで，
-人混み環境においても自己位置推定精度が向上したと考察する．
-次に，今後LiDARの自己位置推定が失敗したときの切り替え手法に向けて考察する．
-\cref{tab:lidar_env_comparison}は，LiDAR MCLのESS，尤度平均，
-およびパーティクルの広がりを示す指標$\sqrt{\sigma_x^2+\sigma_y^2}$の平均値
-をそれぞれ算出し，各環境ごとに示している．
-\cref{tab:lidar_ess99}は，LiDAR MCL (ESS=0.99)が位置推定に失敗した混雑時の万博のデータを示している．
-\cref{tab:lidar_env_comparison}から，位置推定に成功したショッピングセンタと比較して，
-万博会場では尤度平均が低下し，パーティクルの広がりも大きいことが確認できる．
-これら2つの指標は，LiDAR MCLの位置推定失敗を検知する有効な指標となる．
-一方で，\cref{tab:lidar_ess99}では，パーティクルの広がりは小さい場合でも
-尤度が低下する場合も存在するため，これらの指標だけでは誤検知の可能性がある．
-そのため磁気や提案手法の自己位置推定との比較や
-パーティクル分布から算出される誤差楕円内に
-LiDAR MCLの推定結果が含まれるかどうかの指標を併用することで，
-失敗検知が可能になると考える．
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
-  \includesvg[width=0.5\columnwidth,,
+  \includesvg[width=0.6\columnwidth,,
         inkscapelatex=false]{lidar_mismatch.svg}
-  \caption{Robot trajectories estimated by Mag MCL, LiDAR-Mag MCL, LiDAR MCL (ESS = 0.99), and GNSS in the crowded Expo environment}
-  \label{fig:sample}
+  \caption{Localization failure of LiDAR MCL (ESS threshold = 0.99)
+caused by false matching between pedestrian points and mapped columns}
+  \label{fig:lidar_mismatch}
 \end{figure}
 
 % \begin{figure}[htbp]
@@ -404,41 +503,9 @@ LiDAR MCLの推定結果が含まれるかどうかの指標を併用するこ�
 %   \caption{Comparison between the magnetic maps of the shopping center and the Expo site.}
 %   \label{fig:magmap_comparison}
 % \end{figure}
-\begin{figure}[htbp]
-  \centering
-
-  \begin{subfigure}[c]{0.30\linewidth}
-    \centering
-    \includegraphics[
-      height=5cm,
-      width=\linewidth,
-      keepaspectratio
-    ]{geomag_map.png}
-    \caption{Shopping center}
-    \label{fig:magmap_shopping}
-  \end{subfigure}
-  \hfill
-  \begin{subfigure}[c]{0.60\linewidth}
-    \centering
-    \includegraphics[
-      height=5cm,
-      width=\linewidth,
-      keepaspectratio
-    ]{geomag_map.jpg}
-    \caption{Expo site}
-    \label{fig:magmap_expo}
-  \end{subfigure}
-
-  \caption{Comparison between the magnetic maps of
-  the shopping center and the Expo site.}
-  \label{fig:magmap_comparison}
-\end{figure}
-
 \section{おわりに}
-本稿では，磁気強度を用いた不可視地図に基づく自己位置推定および
-磁気とLiDARを統合した自己位置推定手法を提案し，実環境の屋内外および
-人混み環境での自己位置推定実験を行った．
-結果として，磁気や提案手法による位置推定は，実環境およびLiDARの位置推定が失敗するほど
-の人混み環境においても安定した自己位置推定が可能であると判明した．
-今後は，LiDARの自己位置推定の失敗を検知し，他の位置推定手法に切り替えるためのシステム
-の構築を目指す．
+本章では，磁気強度を用いた不可視地図に基づく自己位置推定および
+磁気とLiDARを統合した自己位置推定手法を提案し，実環境の屋内外および人混み環境での自己位置推定実験を行った．
+結果として，磁気強度による自己位置推定は実環境の磁気強度変化が顕著なショッピングセンタにおいてLiDAR MCLと同等の位置推定精度を得た．
+また，人による動的環境の大阪・関西万博の会場内における位置推定においても磁気強度及びLiDARと併用した自己位置推定手法は有効であると示した．
+次章では，LiDARの自己位置推定の失敗を検知し，他の位置推定手法に切り替えるためのシステムの構築を目指す．
