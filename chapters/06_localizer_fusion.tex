@@ -3,28 +3,150 @@
 \graphicspath{{figures/06}}
 \section{はじめに}
 
+\section{磁気方位を併用したMag MCL}
+磁気強度に基づく自己位置推定は，4.5節で述べた手法を用いる．
+本章では，磁気強度に加えてXsens社製MTi-630から算出した方位角を
+観測情報として用いることで，自己位置推定精度の向上を図る．
+4.5節で述べた手法により，各パーティクルに対して
+磁気強度に基づく尤度$\omega_B$を算出する．
+次に，MTi-630から得られる方位角と各パーティクルの方位角との差に基づき，
+ガウス分布を用いて方位尤度$\omega_{\theta}$を算出する．
+\begin{equation}
+\omega_{\theta}
+=
+\frac{1}{\sqrt{2\pi}\sigma_{\theta}}
+\exp\left(
+-\frac{\Delta\theta^2}{2\sigma_{\theta}^2}
+\right)
+\end{equation}
+ここで，$\Delta\theta$はMTi-630から得られる方位角と
+各パーティクルの方位角との差，
+$\sigma_{\theta}$は方位角の観測誤差の標準偏差を表す．
+最尤値で正規化した磁気強度尤度と方位尤度の積から，
+各パーティクルの観測尤度$\omega$を次式により算出する．
+\begin{equation}
+\omega=\omega_B\omega_{\theta}
+\end{equation}
+ただし，周囲の磁場の乱れによって，
+MTi-630から得られる方位角の信頼性が低下する可能性がある．
+そこで，3軸磁気強度のノルムが事前に設定した閾値を超えた場合には，
+方位尤度を使用せず，磁気強度尤度のみを用いる．
+上記の観測モデルに基づいて各パーティクルに重み付けを行い，
+正規化した重み付き平均から自己位置を算出する．
+
+
 \section{指向性アンテナを用いたWi-Fi地図作成}
-指向性Wi-Fiアンテナを用いたWi-Fi地図，角度地図および位置推定は先行研究で提案されている\cite{akiyama2026wifi,kawauchi2026wifi}．
-\cref{fig:directional_wifi_place}にあるように水平受信範囲が$66^\circ$の指向性アンテナを$45^\circ$間隔で指向性アンテナを8本使用し，
-Wi-Fi電波強度からAoAを推定し，Wi-Fi電波強度とAoAから算出した角度をGPRによって補間することで，Wi-Fi地図および角度地図を構築する手法である．
-\subsection{指向性アンテナを用いたデータ収集}
-\begin{figure}[htbp]
+指向性Wi-Fiアンテナを用いたWi-Fi地図・角度地図作成は，各APごとのWi-Fi強度分布を表す強度地図に加えて，
+各格子に対してそれぞれのAPから届く信号がどの方向に存在するかを表した角度地図を構築する手法である．
+本研究では，地図作成は先行研究\cite{akiyama2026wifi,kawauchi2026wifi}で提案されている手法に基づいて地図を作成した．
+以下にそれぞれの作成方法を述べる．
+
+\subsection{データ収集}
+ロボットに搭載された8本の指向性アンテナから取得されるRSSと各APのMACアドレスを，自己位置推定結果とともにrosbagに記録する．
+この際，RSSは電波干渉などの影響により必ずしも安定して連続的に取得できるとは限らないため，ロボットを低速で移動させながらデータを記録した．
+各APのRSSは，MACアドレスによって識別されたAPごとに10秒間に観測されたRSSの最大値とし，8本の指向性アンテナそれぞれで強度情報を保持する．
+また，観測された地点が15か所未満のAPは，自己位置推定に使用するには十分な強度情報が得られていないと判断したため排除する処理を行った．
+ただし，これらの設定値はRSSのノイズや減衰の特性を考慮して決定したものではない．
+RSSを安定して取得できる環境では，データ取得時間を調整したほうが良い可能性がある．
+そのため，環境ごとのRSSの取得状況を考慮し，データ取得時間や観測地点数を適切に設定する手法については今後検討する必要がある．
+
+\subsection{指向性アンテナを用いたデータセット作成}
+\begin{figure}[H]
   \centering
   \includesvg[width=0.5\columnwidth,,
         inkscapelatex=false]{aoa.svg}
   \caption{Directional Wi-Fi Antenna Placement}
   \label{fig:directional_wifi_place}
 \end{figure}
+指向性アンテナは通常のWi-Fiアンテナとは異なり，特定の方向からの電波を集中的に受信することで，Wi-Fi接続の安定性向上を目的に利用されることが多い\cite{what-is-directional-wi-fi-antenna}．
+本研究では，指向性アンテナを異なる向きに配置し，それぞれのセンサが観測したRSSの差を用いて角度推定を行う．
+\cref{fig:directional_wifi_place}にあるように水平受信範囲が$66^\circ$の指向性アンテナを$45^\circ$間隔で指向性アンテナを8本使用し，
+$360^\circ$すべての方向から強度を受信できるような配置を行っている．
+自己位置推定に使う強度情報は，各アンテナから取得した各APごとのRSSに基づいて信号到来角(AoA: Angle of Arrival)を算出し，
+取得したRSSに対して算出したAoAに基づく重み付けを行うことで求める．
+AoAの算出にはWi-Fi強度情報に基づく位置推定で利用する単位\qty{}{dBm}では強度差が顕著に現れにくいため，強度差を明確に表現するためにRSSの単位を\qty{}{dBm}から\qty{}{mW}に変換した．
+変換式を(5.3)に示す．
+\begin{equation}
+  P = 10^{D/10}
+  \label{eq:dbm-to-mw}
+\end{equation}
+ここで$P$の単位は\qty{}{mW}，$D$の単位は\qty{}{dBm}である．
+次に変換した強度情報とアンテナの取り付け位置に基づいてAoAの算出を行う．
+AoAの算出に使用した式を(5.4)，(5.5)に示す．
+\begin{align}
+  s &= \sum_{i=1}^{N}(r_i \sin \theta_i), \quad
+  c = \sum_{i=1}^{N}(r_i \cos \theta_i) \notag \\
+  \theta_i &= (2i-1)\pi/N
+  \label{eq:calc-aoa}
+\end{align}
 
+\begin{equation}
+  \phi = \mathrm{atan2}(s,c)
+  \label{eq:arctan}
+\end{equation}
+ここで，$N$はアンテナの本数，$r_i$は$i$番目のアンテナで観測されたRSS，$\theta_i$は$i$番目のアンテナが向いている方位角，$\phi$は推定したAoAである．
+次に算出したAoAに基づいて重み付けを行う．
+重み付けはガウス関数に基づいて行い，推定した到来角とアンテナが向いている方位角の差によって重み付けを行う．
+正規化した重みと各アンテナから取得したRSSの積の総和を求めることで各APの強度情報とした．
+最後に，算出したRSS，AoAとその取得時刻に対応する自己位置推定結果を対応付けたデータセットを作成した．
 
-\subsection{指向性アンテナを用いた強度情報の計算}
-\subsection{ガウス過程回帰を用いた信号強度によるWi-Fi地図作成}
-\subsection{ガウス過程回帰を用いたAoAによる角度地図作成}
+\subsection{ガウス過程回帰を用いたWi-Fi地図作成}
+5.3.2項で作成した自己位置推定結果とRSSを対応付けたデータセットに基づいて，格子地図に格納する強度情報の予測及び補完をGPRを用いて行う．
+5.3.2項で作成したデータセットは，磁気強度のデータセットと比較して空間的に疎なデータであるため，GPRによって出力された予測値に加え，予測の不確かさを表す分散を地図に格納し，自己位置推定に使用する．
+Wi-Fi地図の作成に用いるカーネル関数にはRBFカーネルを使用する．
+Wi-Fi地図はGPRによって得られたWi-Fi信号強度分布を任意の解像度の格子に格納することで作成する．
+強度分布の予測はAPごとに行うため，APの数と同数の強度地図を作成する．
+また，強度情報を取得した地点の周辺では予測の信頼性が高いため，ロボットの走行地点の周辺で分散が小さくなるような分散地図を1枚作成する．
+ただし，GPRによって得られた予測分散は，各地点における分散値の差が小さい可能性が高く，予測の信頼性の違いを尤度計算に十分に反映できない可能性がある．
+そこで本研究では，各地点における分散値の差を拡大するとともに，分散値全体を調整することで，Wi-Fi信号強度の変動に対する許容範囲を広げた．
+さらに，予測の信頼性が低い領域には最大分散を設定した．
+
+\subsection{ガウス過程回帰を用いた角度地図作成}
+指向性アンテナを用いて推定したロボット座標系におけるAoAと，地図座標系におけるロボットの位置及び姿勢角が得られれば，信号到来角を格納した角度地図を構築できる．
+そこで，5.3.2項で作成したAoAとデータを収集した地点におけるロボットの姿勢角を用いて，地図座標系における信号到来角を次式により算出する．
+\begin{equation}
+\theta = \phi + \theta_g
+\label{eq:aoa_transform}
+\end{equation}
+ここで，$\phi$はロボット座標系におけるAoA，$\theta_g$は地図座標系におけるロボットの姿勢角，$\theta$は地図座標系におけるAoAを表す．
+角度情報は周期性があるため，角度を直接GPRによって補間した場合，角度の境界付近で適切な予測値が得られない可能性がある．
+そのため，アクセスポイントごとに$\sin\theta$と$\cos\theta$を学習データとし，各格子における予測値をGPRによって独立に算出する．
+GPRによって得られた予測平均$\mu_{\sin}$，$\mu_{\cos}$を用いて，
+角度情報を次式により算出する．
+\begin{equation}
+\hat{\theta} =
+\operatorname{atan2}(\mu_{\sin},\mu_{\cos})
+\label{eq:angle_estimation}
+\end{equation}
+\eqref{eq:angle_estimation}により算出された$\hat{\theta}$を
+各格子に格納することで角度地図を構築し，
+自己位置推定における姿勢角の推定に使用する．
+
+次に，予測された$\mu_{\sin}$と$\mu_{\cos}$から，実効平均ベクトル長$R_{\text{eff}}$を以下の式\eqref{eq:r_eff}ように定義する．
+\begin{equation}
+  R_{\text{eff}} = \sqrt{\mu_{\sin}^2 + \mu_{\cos}^2}
+  \label{eq:r_eff}
+\end{equation}
+ここで，$R_{\text{eff}}$は通常の循環統計における平均ベクトル長とは異なり，角度情報におけるGPRによる予測の信頼度を表す指標として導入する．
+$R_{\text{eff}} \approx 1$に近いほど予測の信頼度は高く，$R_{\text{eff}} \approx 0$に近いほど予測が不確実であることを示す．
+循環統計で使用される循環標準偏差に基づいて$R_{\text{eff}}$を用いて算出した値を使用する．
+算出する式を\eqref{eq:circular_std}に示す．
+\begin{equation}
+  \sigma = \sqrt{-2\ln(R_{\text{eff}})}
+  \label{eq:circular_std}
+\end{equation}
+この$\sigma$を各グリッドにおける角度予測の不確かさを表す標準偏差として，自己位置推定時の尤度計算に用いる．
+
+なお，角度地図の作成にはカーネル関数として，RBFカーネルと比較して近傍のデータ点の値に依存し，局所的なデータ構造をより正確に反映できるMatern 3/2 カーネルを使用する．
+\eqref{eq:matern32_r}に式を示す．
+\begin{equation}
+  k(r) = \sigma^2(1 + \sqrt{3}r) \exp(-\sqrt{3}r)
+  \label{eq:matern32_r}
+\end{equation}
+以上により角度地図及び分散地図をアクセスポイント毎に作成し，姿勢角推定に使用した．
 
 \section{指向性アンテナによるWi-Fi MCL}
-\subsection{Wi-Fi信号強度とWi-Fi地図に基づく尤度計算}
-\subsection{AoAによる角度推定と角度地図に基づく尤度計算}
-\subsection{角度尤度の適応条件}
+
 
 \section{LiDARと磁気，Wi-Fi情報を統合したMulti MCL}
 LiDARと磁気，Wi-Fiを組み合わせるために，各パーティクルに対して，LiDAR観測モデル及び磁気観測モデル，Wi-Fi観測モデルに
@@ -57,6 +179,7 @@ LiDAR MCLは幾何情報の変化により位置推定精度が低下する可�
 各手法の通常時の優先度は，LiDAR MCL 40，Multi MCL 50，Mag MCL 60，Wi-Fi MCL 70とし，
 以下の判定条件を満たした場合は100とした．
 各自己位置推定手法の優先度判定条件を以下に示す．
+
 \noindent
 \textbf{LiDAR MCL}
 \begin{itemize}[topsep=2pt,itemsep=1pt,parsep=0pt,partopsep=0pt,leftmargin=*]

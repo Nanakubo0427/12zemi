@@ -45,7 +45,7 @@
     & Depth = 0.97 [m] \\
     &Height = 0.96 [m] \\ \hline
     Weight & 87.0 [kg] \\ \hline
-    Control PC &PC : ASUS MiNiPC PN50 \\ 
+    Control PC &PC : ASUS MiniPC PN50 \\ 
      & CPU : Ryzen 7 4800u (AMD) \\
      & Mem : 32GB \\
      & OS : Ubuntu 22.04 LTS \\ \hline
@@ -54,7 +54,7 @@
                    & MTi-630 (Xsens)\\ \hline
     3D-LiDAR & VLP-16 (Velodyne Lidar) ※Chapter 4,5,6,7 \\
              & XT32 (Hesai) ※Chapter 5\\ \hline
-    2D-LiDAR & RPLIDAR S2 $\times$2 (Slamtec) \\ \hline
+    2D-LiDAR & RPLIDAR S2M1 $\times$2 (Slamtec) \\ \hline
     Wi-Fi antenna & APA-M25 (ALFA) $\times$8 \\ \hline
     Motor & BLWR5100K-50FR (Oriental motor) \\ \hline
     Motor Driver & BLVD-KRD (Oriental motor)\\ \hline
@@ -426,7 +426,7 @@ MCLでは3.4.1節で説明した通り，1ステップ移動するたびにノ�
 本章では，本研究室で使用した自律移動ロボットのハードウェア構成及び外界センサに使用した磁気センサやWi-Fiセンサについて詳細に述べた．
 本研究で使用するロボットは社会実装に向けてつくばチャレンジへの出場や大阪・関西万博2025に出展しており，実環境での使用を想定したロボットとなっている．
 磁気センサは，ロボット自身から発せられる磁場の影響を抑えるため，ロボット本体から離して搭載するなどの工夫を行った．
-またWi-Fiセンサは，Wi-Fi信号強度の受信とAoAによる角度推定を行うため8本のアンテナを使用する．
+またWi-Fiセンサは，Wi-Fi信号強度および信号到来角による位置推定を行うため8本のアンテナを使用する．
 次にロボットの自律移動を実現するために自律分散システムとROSとの連携，マルチナビゲータシステムについて述べた．
 特に共有メモリを用いたシステムは，LiDAR,磁気，Wi-Fiの自己位置推定をそれぞれ独立したプロセスで行うための基盤となっている．
 最後に，LiDARに基づく自己位置推定を行うための幾何地図の作成方法や自己位置推定手法について詳細に述べた．
