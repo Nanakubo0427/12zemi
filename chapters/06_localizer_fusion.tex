@@ -98,8 +98,7 @@ Wi-Fi地図はGPRによって得られたWi-Fi信号強度分布を任意の解�
 強度分布の予測はAPごとに行うため，APの数と同数の強度地図を作成する．
 また，強度情報を取得した地点の周辺では予測の信頼性が高いため，ロボットの走行地点の周辺で分散が小さくなるような分散地図を1枚作成する．
 ただし，GPRによって得られた予測分散は，各地点における分散値の差が小さい可能性が高く，予測の信頼性の違いを尤度計算に十分に反映できない可能性がある．
-そこで本研究では，各地点における分散値の差を拡大するとともに，分散値全体を調整することで，Wi-Fi信号強度の変動に対する許容範囲を広げた．
-さらに，予測の信頼性が低い領域には最大分散を設定した．
+そこで本研究では，各地点における分散値間の差を広げるとともに，予測の信頼性が低い領域には最大分散を設定した．
 
 \subsection{ガウス過程回帰を用いた角度地図作成}
 指向性アンテナを用いて推定したロボット座標系におけるAoAと，地図座標系におけるロボットの位置及び姿勢角が得られれば，信号到来角を格納した角度地図を構築できる．
@@ -145,8 +144,90 @@ $R_{\text{eff}} \approx 1$に近いほど予測の信頼度は高く，$R_{\text
 \end{equation}
 以上により角度地図及び分散地図をアクセスポイント毎に作成し，姿勢角推定に使用した．
 
-\section{指向性アンテナによるWi-Fi MCL}
 
+\section{指向性アンテナによるWi-Fi MCL}
+GPRによって構築されたWi-Fi地図及び角度地図に基づきMCLによる自己位置推定を行う．
+\subsection{RSSに基づく尤度計算}
+まずRSSによる尤度計算は，APごとの尤度関数であり以下のように定義する．
+\begin{equation}
+  \omega_{z,i} =
+  \frac{1}{\sqrt{2\pi\sigma^2}}
+  \exp\left(
+    -\frac{(\hat{z}_i-z_i)^2}{2\sigma^2}
+  \right)
+  \label{eq:wifi_ap_likelihood}
+\end{equation}
+ここで，$\sigma^2$はWi-Fi分散地図の各グリッドにおける分散，
+$z_i$は$i$番目のAPのRSSの観測値，
+$\hat{z}_i$はWi-Fi地図に格納された$i$番目のAPのRSSである．
+ただし，尤度計算を行うのはRSSが観測されたAPのみを対象に行う．
+また，複数の観測されたAPからのRSSを利用するため，全てのAPの尤度関数を計算する必要がある．
+そこで，ミヤグスクらによって提案されている手法をもとに，複数のAPからの強度を考慮した尤度計算を行う\cite{miyagusuku2018data}．
+使用した式を\eqref{eq:wifi_total_likelihood}に示す．
+\begin{equation}
+  \omega_z =
+  \prod_{i=0}^{n-1}
+  \omega_{z,i}^{
+    \frac{z_i}{\sum_{i=0}^{n-1}z_i}
+  }
+  \label{eq:wifi_total_likelihood}
+\end{equation}
+ここで$n$は観測されたAPの総数である．
+一般的にRSSは発信源であるルータに近いほど強度が高いため，強度の高さに基づいた尤度の重み付けを行い，ロボットと近いルータの観測値をより重視した計算モデルとなっている．
+
+\subsection{AoAに基づく尤度計算}
+角度地図を用いた尤度計算についても，RSSによる尤度計算と同様に，APごとの角度尤度を算出し，観測されたRSSに基づいて重み付けを行う．
+角度尤度の計算モデルを以下に示す．
+\begin{align}
+  \omega_{\theta,i} &=
+  \frac{1}{\sqrt{2\pi\sigma_i^{2}}}
+  \exp\left(
+    -\frac{(\hat{\theta}_i-\theta_i)^2}{2\sigma_i^{2}}
+  \right)
+  \label{eq:wifi_ap_angle_likelihood} \\
+  \omega_{\theta} &=
+  \prod_{i=0}^{n-1}
+  \omega_{\theta,i}^{
+    \frac{z_i}{\sum_{j=0}^{n-1}z_j}
+  }
+  \label{eq:wifi_total_angle_likelihood}
+\end{align}
+ここで，$\sigma_i^{2}$は角度地図の分散，
+$\theta_i$は$i$番目のAPの算出したAoAにパーティクルの姿勢角を加えた角度，
+$\hat{\theta}_i$は角度地図に格納された$i$番目のAPの角度である．
+なお，$\hat{\theta}_i-\theta_i$は角度の周期性を考慮した最小角度差とする．
+RSSによる尤度計算と同様に，RSSの高いAPから得られたAoAをより重視した計算モデルとなっている．
+
+
+\subsection{RSS尤度と角度尤度の統合}
+RSS尤度と角度尤度の統合において先行研究\cite{akiyama2026wifi}から角度尤度を使用する条件を加えた．
+ロボットの旋回時にはAoAの推定誤差が増加する可能性があるため，
+前回のWi-Fi情報の更新からの累積回転量$\Delta\theta$が閾値$\Delta\theta_{\mathrm{th}}=15^\circ$を超えた場合には，
+角度尤度$\omega_{\theta}$を使用しない．
+また，全パーティクルの角度尤度の平均値
+$\bar{\omega}_{\theta}$が閾値
+$\omega_{\theta,\mathrm{th}}=0.0011$以下になった場合も，
+信頼性が低い可能性があるため角度尤度$\omega_{\theta}$を使用しない．
+以上の条件に基づき，最尤値で正規化したRSS尤度$\omega_z$と角度尤度$\omega_{\theta}$を次式で統合する．
+\begin{equation}
+  \omega =
+  \begin{cases}
+    \omega_z \omega_{\theta},
+    &
+    \Delta\theta_{\mathrm{odom}}
+    \leq \Delta\theta_{\mathrm{th}}
+    \ \land\
+    \bar{\omega}_{\theta}
+    > \omega_{\theta,\mathrm{th}}
+    \\[2mm]
+    \omega_z,
+    &
+    \mathrm{otherwise}
+  \end{cases}
+  \label{eq:wifi_combined_likelihood}
+\end{equation}
+なお，本研究でのWi-Fiの尤度更新は3秒毎に行った．
+更新周期を早くすると干渉などの影響で取得できないデータが存在し，取得できる強度に一意性が見られなくなるため経験則的に周期を決定した．
 
 \section{LiDARと磁気，Wi-Fi情報を統合したMulti MCL}
 LiDARと磁気，Wi-Fiを組み合わせるために，各パーティクルに対して，LiDAR観測モデル及び磁気観測モデル，Wi-Fi観測モデルに
@@ -233,8 +314,7 @@ Path 2に含まれる駐車場および駐輪場では，車，自転車およ�
 Wi-Fi MCLのESSの閾値は0.99，その他の手法の閾値は0.9，パーティクル数は1000個とし，
 磁気地図および屋外地図のグリッドサイズは0.2[m]，Wi-Fi地図は1.0[m]とした．
 また位置推定切り替えシステムの各閾値は，LiDAR平均尤度は0.2，Wi-Fi電波強度平均尤度は0.0085，磁気強度平均尤度は2.0，95\%誤差楕円の長軸半径は2.0[m]とした．
-
-\begin{figure}[tb]
+\begin{figure}[t]
   \centering
   \begin{subfigure}[t]{0.4\columnwidth}
     \centering
@@ -253,18 +333,41 @@ Wi-Fi MCLのESSの閾値は0.99，その他の手法の閾値は0.9，パーテ�
   \label{fig:path}
 \end{figure}
 
-% 右段に Table 1 -> Table 2 -> Fig. 2 -> Fig. 3 の順で配置
-\begin{figure}[!t]
-  \centering
+\subsection{実験結果}
+Path 1およびPath 2の実験結果を
+\cref{tab:path1_localization_error}および
+\cref{tab:path2_localization_error}に，
+各自己位置推定手法の推定軌跡を
+\cref{fig:path1_result}および
+\cref{fig:path2_result}に示す．
+\cref{tab:path1_localization_error}，\cref{tab:path2_localization_error}の結果から，
+Mag MCLは，方位尤度を使用しない従来のMag MCLと比較して，
+位置誤差および角度誤差の最大値は増加したものの，
+平均誤差が低減したことから，方位尤度の導入により位置推定精度が
+改善された．
+次に，Wi-Fi MCLは，Path 1およびPath 2の両方において，
+従来手法と比較して位置誤差および角度誤差が低減した．
+さらに，\cref{tab:path1_localization_error}および
+\cref{tab:path2_localization_error}に示す最大位置誤差それぞれ5.63[m]および7.01[m]であり，
+先行研究\cite{akiyama2026wifi}における最大位置誤差9.19[m]を
+いずれも下回っていることから，本手法の有効性が確認された．
+また，\cref{fig:path2_result}に示すように，
+Path 2では，実環境に存在する車両，自転車および太陽光パネルが
+幾何地図から削除されているため，
+地図とLiDAR観測の間に不一致が生じ，
+LiDAR MCLの自己位置推定精度が低下した．
+一方，Multi MCLは平均位置誤差が小さく，
+真値の軌跡に追従していることから，
+異なるセンサ情報を統合することの優位性が確認された．
+最後に，LiDAR MCLの失敗検知システムでは，\cref{fig:priority}から位置推定信頼度が低下した区間において，
+選択する自己位置推定がLiDAR MCLからMulti MCLへ切り替わった．
+このことから，幾何情報の変化によりLiDARに基づく位置推定精度が低下する環境において，
+提案した自己位置推定切替システムの有効性が確認された．
 
-  % ==========================================================
-  % Table 1: Path 1
-  % ==========================================================
-\begin{minipage}{\columnwidth}
+\begin{table}[H]
   \centering
-  \captionof{table}{Position and heading errors on Path 1}
+  \caption{Position and heading errors on Path 1}
   \label{tab:path1_localization_error}
-  \scriptsize
   \setlength{\tabcolsep}{3.8pt}
   \renewcommand{\arraystretch}{1.08}
   \small
@@ -303,18 +406,19 @@ Wi-Fi MCLのESSの閾値は0.99，その他の手法の閾値は0.9，パーテ�
       & 0.43 & 0.47 & 9.08 \\
     \bottomrule
   \end{tabular}
-\end{minipage}
+\end{table}
 
-  \vspace{1.2em}
-
-  % ==========================================================
-  % Table 2: Path 2
-  % ==========================================================
-\begin{minipage}{\columnwidth}
+\begin{figure}[htbp]
   \centering
-  \captionof{table}{Position and heading errors on Path 2}
+  \includegraphics[width=0.5\columnwidth]{path1_result.png}
+  \caption{Comparison of localization trajectories on Path 1}
+  \label{fig:path1_result}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Position and heading errors on Path 2}
   \label{tab:path2_localization_error}
-  \scriptsize
   \setlength{\tabcolsep}{3.8pt}
   \renewcommand{\arraystretch}{1.08}
   \small
@@ -353,76 +457,16 @@ Wi-Fi MCLのESSの閾値は0.99，その他の手法の閾値は0.9，パーテ�
       & 1.55 & 2.03 & 13.46 \\
     \bottomrule
   \end{tabular}
-\end{minipage}
+\end{table}
 
-  \vspace{1.2em}
-
-  % ==========================================================
-  % Fig. 2: Path 1
-  % 図幅は元の 0.7\columnwidth のまま
-  % ==========================================================
-  \begin{minipage}{\columnwidth}
-    \centering
-    \includegraphics[
-      width=0.5\columnwidth
-    ]{path1_result.png}
-    \captionof{figure}{
-      Comparison of localization trajectories on Path 1
-    }
-    \label{fig:path1_result}
-  \end{minipage}
-
-  \vspace{1.2em}
-
-  % ==========================================================
-  % Fig. 3: Path 2
-  % 図幅は元の 0.7\columnwidth のまま
-  % ==========================================================
-  \begin{minipage}{\columnwidth}
-    \centering
-    \includegraphics[
-      width=0.5\columnwidth
-    ]{path2_result.png}
-    \captionof{figure}{
-      Comparison of localization trajectories on Path 2
-    }
-    \label{fig:path2_result}
-  \end{minipage}
-
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5\columnwidth]{path2_result.png}
+  \caption{Comparison of localization trajectories on Path 2}
+  \label{fig:path2_result}
 \end{figure}
 
-\subsection{実験結果}
-Path 1およびPath 2の実験結果を
-\cref{tab:path1_localization_error}および
-\cref{tab:path2_localization_error}に，
-各自己位置推定手法の推定軌跡を
-\cref{fig:path1_result}および
-\cref{fig:path2_result}に示す．
-\cref{tab:path1_localization_error}，\cref{tab:path2_localization_error}の結果から，
-Mag MCLは，方位尤度を使用しない従来のMag MCLと比較して，
-位置誤差および角度誤差の最大値は増加したものの，
-平均誤差が低減したことから，方位尤度の導入により位置推定精度が
-改善された．
-次に，Wi-Fi MCLは，Path 1およびPath 2の両方において，
-従来手法と比較して位置誤差および角度誤差が低減した．
-さらに，\cref{tab:path1_localization_error}および
-\cref{tab:path2_localization_error}に示す最大位置誤差それぞれ5.63[m]および7.01[m]であり，
-先行研究\cite{akiyama2026wifi}における最大位置誤差9.19[m]を
-いずれも下回っていることから，本手法の有効性が確認された．
-また，\cref{fig:path2_result}に示すように，
-Path 2では，実環境に存在する車両，自転車および太陽光パネルが
-幾何地図から削除されているため，
-地図とLiDAR観測の間に不一致が生じ，
-LiDAR MCLの自己位置推定精度が低下した．
-一方，Multi MCLは平均位置誤差が小さく，
-真値の軌跡に追従していることから，
-異なるセンサ情報を統合することの優位性が確認された．
-最後に，LiDAR MCLの失敗検知システムでは，\cref{fig:priority}から位置推定信頼度が低下した区間において，
-選択する自己位置推定がLiDAR MCLからMulti MCLへ切り替わった．
-このことから，幾何情報の変化によりLiDARに基づく位置推定精度が低下する環境において，
-提案した自己位置推定切替システムの有効性が確認された．
-
-\begin{figure}[tb]
+\begin{figure}[H]
   \centering
   \includegraphics[
     width=0.5\columnwidth
@@ -453,6 +497,17 @@ Wi-Fi MCLでは，Path 1における95\%誤差楕円外となった割合は2.06
 これらのパーティクル分布を利用することで，
 自己位置推定の復帰に有効なパーティクルをサンプリングできる可能性がある．
 
+\begin{figure}[t]
+  \centering
+  \includegraphics[
+    width=0.5\columnwidth
+  ]{mahalanobis_full_range_with_max.png}
+  \caption{
+    Comparison of squared Mahalanobis distance distributions for Mag MCL and Wi-Fi MCL on Path1 and Path2
+  }
+  \label{fig:mahalanobis_result}
+\end{figure}
+
 次に，位置推定切り替えシステムについて考察する．
 \cref{tab:lidar_failure_detection}に，
 Path 2におけるLiDAR MCLの失敗検知の性能を，
@@ -479,31 +534,7 @@ LiDAR MCLのパーティクルに対するWi-Fi平均尤度を用いた指標は
 このことから，提案した指標を組み合わせて位置推定手法を切り替えることは，
 ロバストな自己位置推定に有効である．
 
-最後に，Multi MCLは，
-幾何情報が変化する環境においても高い位置推定精度を示した．
-しかし，位置誤差が2\sim 4[m]程度となった区間では，
-真値がMulti MCLの99\%誤差楕円外となる場合が確認された．
-Multi MCLではLiDAR尤度も統合に用いているため，
-LiDAR MCLと同様に，
-幾何構造が類似した位置へ局所的に誤収束する可能性を排除できない．
-そのため，Multi MCLのみを使用するのではなく，
-Wi-Fi MCLおよびMag MCLを並列に動作させ，
-各推定結果の整合性および信頼度を相互に評価することが，
-自己位置推定システム全体のロバスト性向上に有効であると考える．
-
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[
-    width=0.5\columnwidth
-  ]{mahalanobis_full_range_with_max.png}
-  \caption{
-    Comparison of squared Mahalanobis distance distributions for Mag MCL and Wi-Fi MCL on Path1 and Path2
-  }
-  \label{fig:mahalanobis_result}
-\end{figure}
-
-\begin{table}[t]
+\begin{table}[H]
   \centering
   \caption{Performance of the LiDAR MCL failure detection on Path 2}
   \label{tab:lidar_failure_detection}
@@ -533,6 +564,20 @@ Wi-Fi MCLおよびMag MCLを並列に動作させ，
     \bottomrule
   \end{tabular}
 \end{table}
+
+
+最後に，Multi MCLは，
+幾何情報が変化する環境においても高い位置推定精度を示した．
+しかし，位置誤差が2\sim 4[m]程度となった区間では，
+真値がMulti MCLの99\%誤差楕円外となる場合が確認された．
+Multi MCLではLiDAR尤度も統合に用いているため，
+LiDAR MCLと同様に，
+幾何構造が類似した位置へ局所的に誤収束する可能性を排除できない．
+そのため，Multi MCLのみを使用するのではなく，
+Wi-Fi MCLおよびMag MCLを並列に動作させ，
+各推定結果の整合性および信頼度を相互に評価することが，
+自己位置推定システム全体のロバスト性向上に有効であると考える．
+
 
 
 \section{おわりに}
