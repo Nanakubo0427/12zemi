@@ -71,8 +71,8 @@
 同研究では，$B_z$について0.1-0.2[m]以上離すことで，ブラシレスモータやバッテリなどの電子機器の影響をほとんど受けずに磁気強度を取得できることが示されている.
 また，磁気地図のデータ記録の分解能は0.2[m]以下であれば十分であることも述べている．
 この結果を参照し，\cref{fig:robot-2}に示すように，ロボットのモータが搭載されている前方から0.2[m]以上離し，3つの磁気センサ間の間隔を0.2[m]とした．
-磁気方位に使うセンサは，Xsens社製のMTi-630を使用し,センサの外観を\cref{fig:xsens}に仕様を\cref{tab:spec_mti630}に示す.
-なおこれらのセンサは, 一般にロボットの姿勢推定などに用いるセンサであるが, 本研究では磁気情報を取得するセンサとして利用する.
+% 磁気方位に使うセンサは，Xsens社製のMTi-630を使用し,センサの外観を\cref{fig:xsens}に仕様を\cref{tab:spec_mti630}に示す.
+% なおこれらのセンサは, 一般にロボットの姿勢推定などに用いるセンサであるが, 本研究では磁気情報を取得するセンサとして利用する.
 \begin{figure}[H]
   \centering
   \begin{subfigure}[t]{0.45\textwidth}
@@ -120,21 +120,21 @@
  \end{center}
 \end{table}
 
-\begin{table}[H]
- \begin{center}
- \caption{Specification of MTi-630}
-  \begin{tabular}{|c||l|} \hline
-    Output & Orientation: Roll, Pitch, Yaw \\
-    & Accelerometer: $a_x, a_y, a_z$ \\
-    & Angular velocity: $\omega_x, \omega_y, \omega_z$ \\
-    & Magnetic field: $B_x, B_y, B_z$ \\ \hline
-    Magnetic Range & Magnetic field: $\pm 800$ $\mu$T \\ \hline
-    Magnetic Resolution & 0.025 $\mu$T \\ \hline
-    Operating Temperature & $-40 \sim 85\,^\circ\mathrm{C}$ \\ \hline
-  \end{tabular}
-  \label{tab:spec_mti630}
- \end{center}
-\end{table}
+% \begin{table}[H]
+%  \begin{center}
+%  \caption{Specification of MTi-630}
+%   \begin{tabular}{|c||l|} \hline
+%     Output & Orientation: Roll, Pitch, Yaw \\
+%     & Accelerometer: $a_x, a_y, a_z$ \\
+%     & Angular velocity: $\omega_x, \omega_y, \omega_z$ \\
+%     & Magnetic field: $B_x, B_y, B_z$ \\ \hline
+%     Magnetic Range & Magnetic field: $\pm 800$ $\mu$T \\ \hline
+%     Magnetic Resolution & 0.025 $\mu$T \\ \hline
+%     Operating Temperature & $-40 \sim 85\,^\circ\mathrm{C}$ \\ \hline
+%   \end{tabular}
+%   \label{tab:spec_mti630}
+%  \end{center}
+% \end{table}
 \subsection{Wi-Fiセンサ}
 Wi-Fiセンサは環境中におけるWi-Fiの信号強度(RSS:Receive Signal Strength)やMACアドレス(ネットワークに接続されるすべてのデバイスに割り当てられる唯一の固有の12桁の識別番号)などを計測することができる外界センサである．
 Wi-FiはIoT化の進む現代においてユビキタスであるため，Wi-Fiセンサはある一点において複数のRSSやMACアドレスなどの多くの情報を得ることができる．
@@ -415,11 +415,13 @@ MCLでは3.4.1節で説明した通り，1ステップ移動するたびにノ�
 次に，$r$に$M^{-1}$を加えてはその数値に関連するパーティクルを選択すること繰り返し，$M$個のパーティクルをサンプリングする．
 \cref{fig:resampling}は乱数$r$が選択され，$r+( m-1) M^{-1}$と関連するパーティクルが選択される本手法のサンプリング原理を表した図である(ここで，$m=1$,...，$M$)．
 系統リサンプリングは，ただ一つの乱数だけで重みに比例した確率でパーティクルを選択できることから，独立な乱数を用いるサンプリング手法より計算量が低く，偏りのないサンプリングを実現しやすい．
-\begin{figure}[htbp]
+
+\begin{figure}[h]
   \centering
-  \includegraphics[width=0.7\linewidth]{samplingalgorithm.pdf}
+  \includesvg[width=0.7\columnwidth,,
+        inkscapelatex=false]{resampling.svg}
   \caption{Systematic resampling algorithm}
-  \label{fig:resampling}
+  \label{fig:multi_navi}
 \end{figure}
 
 \section{おわりに}
