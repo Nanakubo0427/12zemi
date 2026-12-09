@@ -305,16 +305,19 @@ LiDAR MCLは幾何情報の変化により位置推定精度が低下する可�
 実験は宇都宮大学陽東キャンパスの敷地内で実施し，\cref{fig:path}の2つの経路で評価を行った．
 Path 2に含まれる駐車場および駐輪場では，車，自転車および太陽光パネルを含む環境で幾何地図を作成した後，
 これらの物体を地図上から意図的に削除した．
+作成した幾何地図及び物体を削除した幾何地図を\cref{fig:experimental_maps}に示す．
 実験時にはこれらの物体が実際に存在する状態で走行することで，
 地図と実環境の幾何情報が異なる状況を再現した．
 実験方法は，ロボットが地図作成のための経路と実験用の経路を走行し，磁気強度，オドメトリ，LiDARによる
 点群情報，そしてWi-Fi強度情報をrosbagに記録した．
 その後，rosbagから幾何地図，磁気地図，Wi-Fi地図を作成した．
-最後に，実験用のrosbagからLiDAR MCL（ESS＝1.0）と提案手法の比較を行った．
+最後に，実験用のrosbagからESSの閾値を0.99にし，両方の経路を\cref{fig:geometric_map}の地図を使ったLiDAR MCLを評価基準とし提案手法との比較を行った．
+\cref{fig:path1}では，改良したMag MCL，Wi-Fi MCLの比較を行うために\cref{fig:geometric_map}を使用し，
+\cref{fig:Path2}では，幾何情報が異なる環境で実験を行うために\cref{fig:modified_map}を使用した．
 Wi-Fi MCLのESSの閾値は0.99，その他の手法の閾値は0.9，パーティクル数は1000個とし，
-磁気地図および屋外地図のグリッドサイズは0.2[m]，Wi-Fi地図は1.0[m]とした．
+磁気地図および幾何地図のグリッドサイズは0.2[m]，Wi-Fi地図は1.0[m]とした．
 また位置推定切り替えシステムの各閾値は，LiDAR平均尤度は0.2，Wi-Fi電波強度平均尤度は0.0085，磁気強度平均尤度は2.0，95\%誤差楕円の長軸半径は2.0[m]とした．
-\begin{figure}[t]
+\begin{figure}[H]
   \centering
   \begin{subfigure}[t]{0.4\columnwidth}
     \centering
@@ -331,6 +334,31 @@ Wi-Fi MCLのESSの閾値は0.99，その他の手法の閾値は0.9，パーテ�
   \end{subfigure}
   \caption{Path used for Experiment}
   \label{fig:path}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.4\columnwidth}
+    \centering
+    \includesvg[
+      width=\linewidth,
+      inkscapelatex=false
+    ]{map_8zemi.svg}
+    \caption{Geometric map}
+    \label{fig:geometric_map}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[t]{0.4\columnwidth}
+    \centering
+    \includesvg[
+      width=\linewidth,
+      inkscapelatex=false
+    ]{map_8zemi_delete.svg}
+    \caption{Geometric map with objects removed}
+    \label{fig:modified_map}
+  \end{subfigure}
+  \caption{Geometric maps used in the experiment}
+  \label{fig:experimental_maps}
 \end{figure}
 
 \subsection{実験結果}
@@ -452,7 +480,7 @@ LiDAR MCLの自己位置推定精度が低下した．
 \end{table}
 
 
-\begin{figure}[t]
+\begin{figure}[H]
   \centering
   \includesvg[width=0.7\columnwidth,,
         inkscapelatex=false]{xy_trajectory_path1.svg}
@@ -503,7 +531,7 @@ LiDAR MCLの自己位置推定精度が低下した．
 %     \bottomrule
 %   \end{tabular}
 % \end{table}
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Position and heading errors on Path 2}
   \label{tab:path2_localization_error}
@@ -547,7 +575,7 @@ LiDAR MCLの自己位置推定精度が低下した．
   \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[H]
   \centering
   \includesvg[width=0.5\columnwidth,,
         inkscapelatex=false]{xy_trajectory_path2.svg}
