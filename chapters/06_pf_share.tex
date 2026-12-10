@@ -2,85 +2,118 @@
 \label{cha:pf_share}
 \graphicspath{{figures/06}}
 \section{はじめに}
-
+5章では，各自己位置推定手法の推定状態を評価するため，
+各指標をあらかじめ設定した閾値と比較することで優先度を決定した．
+しかし，閾値による判定ではLiDAR MCLやMulti MCLの信頼性が低下しても，判定条件を満たすまでは優先度が変化しない．
+また，パーティクルを共有するにおいても他の位置推定の手法からどの程度の割合でパーティクルを追加するかを考慮する必要がある．
 \section{推定状態に応じた優先度決定}
-\begin{figure}[h]
-  \centering
-  \includesvg[width=0.9\columnwidth,,
-        inkscapelatex=false]{mcl.svg}
-  \caption{Integration of laboratory systems and ROS}
-  \label{fig:sample}
-\end{figure}
+LiDAR尤度平均及びパーティクル分布の広がりに基づいて，LiDAR MCL及びMulti MCLの信頼性を評価する指標を追加する．
+本研究では，5章のLiDAR MCLの成功時及び失敗時における各指標の確率分布から失敗指標を算出し，
+この指標を優先度に反映させることで，信頼度合いに応じて優先度を段階的に変化させる手法を提案する．
+
 \subsection{成功・失敗時の確率分布に基づく失敗指標の算出}
-
-本研究では，LiDAR MCL及びMulti MCLの推定状態を評価するため，
-第7章で述べた平滑化後の平均LiDAR尤度及び
-パーティクル分布の広がりを使用する．
-事前に取得した走行データから各指標の成功時及び失敗時の
-確率分布を求め，失敗指標を算出する．
-
-はじめに，各MCLの推定位置と評価基準となる位置との
-二次元距離が1[m]未満の場合を成功状態$S$，
-1[m]以上の場合を失敗状態$F$とする．
-次に，成功時及び失敗時における各指標のヒストグラムを作成し，
-条件付き確率分布を求める．
+LiDAR MCL及びMulti MCLの推定状態の信頼性を評価するため，
+5章で述べたLiDAR尤度平均及びパーティクル分布の広がりを使用する．
+各指標に基づく失敗指標を算出するため，5章のLiDAR MCLのPath1，Path2における成功データ及び失敗データを用いて，
+ベイズの定理に基づく失敗指標を構築する．
+はじめに，自己位置推定結果に基づいて，自己位置推定の成功及び失敗のラベリングを行う．
+本研究では，位置推定の誤差が0.8[m]未満の場合を成功状態$S$，0.8[m]以上の場合を失敗状態$F$とする．
+この際，LiDAR尤度平均が0.3以上の失敗データ及びパーティクル分布の95\%誤差楕円の長軸半径が8[m]以上の失敗データをそれぞれの確率分布の算出において除外した．
+これはLiDAR尤度平均が高い失敗データを含めると，尤度平均が高い領域でも失敗指標が大きくなる可能性があるためである．
+また，パーティクル分布の広がりが極端に大きい失敗データを含めると，失敗時の確率分布が広がりの大きい領域に偏るため，
+パーティクル分布が徐々に広がる過程での信頼性の低下を十分に評価できない可能性があるためである．
+次に，抽出した成功データ及び失敗データに基づいてヒストグラムを作成する．
+ヒストグラムの各区間を$B_k$とし，区間$B_k$に含まれる成功データ数及び失敗データ数をそれぞれ$n_{S,k}$，$n_{F,k}$とする．
+また，成功データ及び失敗データの総数をそれぞれ$N_S$，$N_F$とすると，
+各区間における条件付き確率は次式で表される．
+\begin{equation}
+  P(B_k\mid S)=\frac{n_{S,k}}{N_S},
+  \qquad
+  P(B_k\mid F)=\frac{n_{F,k}}{N_F}
+  \label{eq:conditional_probability}
+\end{equation}
 成功状態及び失敗状態の事前確率をそれぞれ0.5と仮定し，
-ベイズの定理に基づき，指標$x$に対する失敗指標$q(x)$を
-次式により算出する．
-
+ベイズの定理に基づき，各区間における失敗指標$q_k$を次式により算出する．
 \begin{equation}
-q(x)=
-\frac{p(x\mid F)}
-{p(x\mid S)+p(x\mid F)}
-\label{eq:failure_index}
+  q_k=
+  \frac{P(B_k\mid F)}
+  {P(B_k\mid S)+P(B_k\mid F)}
+  \label{eq:failure_index}
 \end{equation}
-
-ここで，$p(x\mid S)$及び$p(x\mid F)$は，
-それぞれ成功時及び失敗時における指標$x$の
-条件付き確率密度を表す．
-また，$q(x)$は等事前確率を仮定した場合の
-失敗状態の事後確率に相当する．
-
-ヒストグラムの各区間を$B_k$とし，
-区間$B_k$に含まれる成功データ数及び失敗データ数を
-それぞれ$n_{S,k}$，$n_{F,k}$とする．
-成功データ及び失敗データの総数をそれぞれ$N_S$，$N_F$とすると，
-各区間における失敗指標$q_k$は次式で表される．
+失敗指標$q_k$は0から1の値をとり，
+1に近いほど失敗時に観測されやすい失敗指標であることを表す．
+ただし，各区間に含まれるデータ数のばらつきにより，隣接する区間において失敗指標が急激に変化する可能性がある．
+このような失敗指標の急激な変化は，優先度が意図せずに大きく変化する要因となる．
+そこで，失敗指標の急激な変化を抑制するとともに，データが存在しない区間の失敗指標を補完するため，ガウシアンフィルタを適用する．
+ガウシアンフィルタ後の失敗指標$\tilde{q}_k$を次式に示す．
 
 \begin{equation}
-q_k=
-\frac{n_{F,k}/N_F}
-{n_{S,k}/N_S+n_{F,k}/N_F}
-\label{eq:failure_index_hist}
-\end{equation}
-
-ただし，各区間に含まれるデータ数のばらつきにより，
-失敗指標が急激に変化する可能性がある．
-そこで，失敗指標に対してガウシアン平滑化を行う．
-平滑化後の失敗指標$\tilde{q}_k$を次式に示す．
-
-\begin{equation}
-\tilde{q}_k=
-\frac{
-\sum_{j\in\mathcal{J}}G_{\sigma}(k-j)q_j
-}{
-\sum_{j\in\mathcal{J}}G_{\sigma}(k-j)
-}
-\label{eq:failure_index_smooth}
+  \tilde{q}_k=
+  \frac{
+    \displaystyle\sum_{j\in\mathcal{J}}
+    G_{\sigma}(k-j)q_j
+  }{
+    \displaystyle\sum_{j\in\mathcal{J}}
+    G_{\sigma}(k-j)
+  }
+  \label{eq:failure_index_smooth}
 \end{equation}
 
 ここで，$G_{\sigma}$はガウシアンカーネル，
-$\sigma$は平滑化幅，
-$\mathcal{J}$は失敗指標が定義されている区間の
-インデックスの集合を表す．
-なお，成功データ及び失敗データがともに存在しない区間では，
-失敗指標を定義しない．
+$\sigma$はガウシアンカーネルの標準偏差，
+$\mathcal{J}$は平滑化前の失敗指標が定義されている区間のインデックスの集合を表す．
+本研究では，LiDAR尤度平均の区間幅を0.01，
+パーティクル分布の95\%誤差楕円の長軸半径の区間幅を0.2[m]とし，
+ガウシアンカーネルの標準偏差$\sigma$はいずれも3.0ビンとし，
+平滑化の対象区間から前後9ビンを参照範囲とした．
+LiDAR MCLの成功時及び失敗時における各指標の条件付き確率分布と，
+ガウシアンフィルタによる平滑化前後の失敗指標を\cref{fig:lidar_failure_index}に示す．
+LiDAR MCL及びMulti MCLでは，算出されたLiDAR尤度平均及び95\%誤差楕円の長軸半径に対応する失敗指標を
+構築した参照テーブルから取得し，優先度の決定に使用する．
 
-以上の処理により，LiDAR MCL及びMulti MCLのそれぞれについて，
-平均LiDAR尤度及びパーティクル分布の広がりに対応する
-失敗指標の参照テーブルを作成する．
-自己位置推定時には，各指標の値に対応する失敗指標を
-参照テーブルから取得する．
+\begin{figure}[tbp]
+  \centering
+  \captionsetup[subfigure]{margin=0pt, font=small}
+
+  % Top row: mean LiDAR likelihood
+  \begin{subfigure}[t]{0.32\linewidth}
+    \centering
+    \includesvg[width=\linewidth,inkscapelatex=false]{figures/06/bar_lidar_likelihood_conditional}
+    \caption{Conditional distributions}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\linewidth}
+    \centering
+    \includesvg[width=\linewidth,inkscapelatex=false]{figures/06/bar_lidar_likelihood_q_raw}
+    \caption{Raw failure index}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\linewidth}
+    \centering
+    \includesvg[width=\linewidth,inkscapelatex=false]{figures/06/bar_lidar_likelihood_q_smooth}
+    \caption{Smoothed failure index}
+  \end{subfigure}
+
+  \par\medskip
+
+  % Bottom row: particle spread
+  \begin{subfigure}[t]{0.32\linewidth}
+    \centering
+    \includesvg[width=\linewidth,inkscapelatex=false]{figures/06/bar_lidar_spread_conditional}
+    \caption{Conditional distributions}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\linewidth}
+    \centering
+    \includesvg[width=\linewidth,inkscapelatex=false]{figures/06/bar_lidar_spread_q_raw}
+    \caption{Raw failure index}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\linewidth}
+    \centering
+    \includesvg[width=\linewidth,inkscapelatex=false]{figures/06/bar_lidar_spread_q_smooth}
+    \caption{Smoothed failure index}
+  \end{subfigure}
+
+  \caption{Conditional distributions and failure indices for LiDAR likelihood mean (top row) and particle spread (bottom row)}
+  \label{fig:lidar_failure_index}
+\end{figure}
 
 \subsection{各自己位置推定手法の優先度決定}
 
@@ -151,169 +184,33 @@ Wi-Fi MCLでは90とし，異常状態と判断した場合は100とする．
 推定結果を最終的な自己位置とする．
 
 
-
-\section{推定状態に応じた優先度決定}
-第7章では，各自己位置推定手法の推定状態を評価するため，
-各指標をあらかじめ設定した閾値と比較することで優先度を決定した．
-しかし，閾値による判定では，自己位置推定の状態が悪化している場合でも，
-判定条件を満たすまでは優先度が変化しない．
-そこで本章では，成功時及び失敗時における各指標の確率分布を用いて，
-自己位置推定の状態に応じて優先度を段階的に変化させる手法を提案する．
-
-\subsection{成功・失敗時の確率分布に基づく失敗指標の算出}
-本研究では，LiDAR MCL及びMulti MCLの推定状態を評価する指標として，
-第7章で述べた平滑化後の平均LiDAR尤度及びパーティクル分布の広がりを使用する．
-これらの指標に対して，事前に取得した走行データから成功時及び失敗時の
-確率分布を求め，自己位置推定の失敗指標を算出する．
-
-まず，LiDAR MCL及びMulti MCLのそれぞれについて，
-推定位置と評価基準となる位置との二次元距離が1[m]未満の場合を成功状態$S$，
-1[m]以上の場合を失敗状態$F$とする．
-次に，成功状態及び失敗状態における平均LiDAR尤度と
-パーティクル分布の広がりを抽出し，それぞれヒストグラムを作成する．
-作成したヒストグラムから成功時及び失敗時の条件付き確率分布を求め，
-指標の値$x$に対する失敗指標$q(x)$を次式により算出する．
-
-\begin{equation}
-q(x)=
-\frac{p(x\mid F)}
-{p(x\mid S)+p(x\mid F)}
-\label{eq:failure_index}
-\end{equation}
-
-ここで，$p(x\mid S)$及び$p(x\mid F)$は，
-それぞれ成功状態及び失敗状態における指標$x$の条件付き確率密度を表す．
-本研究では，成功状態と失敗状態の事前確率をそれぞれ0.5とするため，
-$q(x)$は等事前確率を仮定した場合の失敗状態の事後確率に相当する．
-
-ヒストグラムの各区間を$B_k$とし，
-区間$B_k$に含まれる成功データ数を$n_{S,k}$，
-失敗データ数を$n_{F,k}$とする．
-また，成功データ及び失敗データの総数をそれぞれ$N_S$，$N_F$とすると，
-各区間における失敗指標$q_k$は次式により算出できる．
-
-\begin{equation}
-q_k=
-\frac{n_{F,k}/N_F}
-{n_{S,k}/N_S+n_{F,k}/N_F}
-\label{eq:failure_index_hist}
-\end{equation}
-
-このように，成功データ及び失敗データの出現頻度を
-それぞれの総数で正規化することで，
-成功時と失敗時のデータ数の違いによらず，
-等事前確率に基づく失敗指標を算出する．
-
-ただし，ヒストグラムから算出した失敗指標は，
-各区間に含まれるデータ数のばらつきによって急激に変化する可能性がある．
-そこで，失敗指標に対してガウシアン平滑化を適用する．
-平滑化後の失敗指標$\tilde{q}_k$を次式に示す．
-
-\begin{equation}
-\tilde{q}_k=
-\frac{
-\sum_{j\in\mathcal{J}}G_{\sigma}(k-j)q_j
-}{
-\sum_{j\in\mathcal{J}}G_{\sigma}(k-j)
-}
-\label{eq:failure_index_smooth}
-\end{equation}
-
-ここで，$G_{\sigma}$はガウシアンカーネル，
-$\sigma$は平滑化幅，
-$\mathcal{J}$は失敗指標が定義されている区間のインデックスの集合を表す．
-これにより，データが存在しない区間を除外し，
-近傍区間の失敗指標を用いて平滑化を行う．
-なお，成功時及び失敗時の確率分布に対しては平滑化を行わず，
-算出した失敗指標に対してのみ平滑化を適用する．
-
-以上の処理により，LiDAR MCL及びMulti MCLのそれぞれについて，
-平均LiDAR尤度及びパーティクル分布の広がりに対応する
-失敗指標の参照テーブルを作成する．
-参照テーブルには，各区間の下限値，上限値及び
-平滑化後の失敗指標を格納する．
-自己位置推定時には，各指標の値に対応する失敗指標を
-参照テーブルから取得する．
-
-
 \subsection{各自己位置推定手法の優先度決定}
-LiDAR MCL及びMulti MCLでは，前項で述べた失敗指標に基づいて
-自己位置推定の状態を評価し，優先度を決定する．
-時刻$t$におけるMCL $i$の平均LiDAR尤度に対応する失敗指標を$q_{\ell,i,t}$，
+\subsection{各自己位置推定手法の優先度決定}
+LiDAR MCL及びMulti MCLでは，前項で述べた失敗指標に基づいて優先度を決定する．
+時刻$t$におけるMCL $i$のLiDAR尤度平均に対応する失敗指標を$q_{\ell,i,t}$，
 パーティクル分布の広がりに対応する失敗指標を$q_{s,i,t}$とすると，
-総合的な失敗指標$\bar{q}_{i,t}$は次式により算出する．
+優先度$p_{i,t}$は次式により算出する．
 
 \begin{equation}
-\bar{q}_{i,t}=
-\frac{q_{\ell,i,t}+q_{s,i,t}}{2}
-\label{eq:mean_failure_index}
+  p_{i,t}=
+  \frac{q_{\ell,i,t}+q_{s,i,t}}{2}\times 100
+  \label{eq:priority_control}
 \end{equation}
 
-算出した失敗指標に基づき，
-通常状態における優先度$p_{i,t}$を次式により決定する．
+これにより，推定状態の信頼性の低下に伴い，優先度の数値を段階的に増加させる．
+ただし，LiDAR MCLでは，いずれかの失敗指標が0.8以上となった場合に優先度を100とする．
+一方，Multi MCLでは，LiDAR以外の観測情報も使用しているため，
+失敗指標に基づく優先度の上限を80とする．
 
-\begin{equation}
-p_{i,t}=
-\operatorname{clip}
-\left(
-\operatorname{round}
-\left[
-b_i+(u-b_i)
-\frac{\bar{q}_{i,t}}{\tau_q}
-\right],
-b_i,u
-\right)
-\label{eq:priority_control}
-\end{equation}
+また，LiDAR MCL及びMulti MCLでは，第7章で述べたWi-Fi電波強度の平均尤度，
+及びWi-Fi MCLとMag MCLのパーティクル分布から算出した95\%誤差楕円を用いて推定状態を評価し，
+異常状態と判断された場合には優先度を100とする．
 
-ここで，$b_i$は各MCLの基準優先度，
-$u$は通常状態における優先度の上限，
-$\tau_q$は失敗指標の判定閾値を表す．
-また，$\operatorname{round}$は整数への丸め処理，
-$\operatorname{clip}$は指定した範囲内に値を制限する処理を表す．
-本研究では，$u=80$，$\tau_q=0.8$とした．
-これにより，失敗指標が大きくなるにつれて優先度の数値が大きくなり，
-自己位置推定の状態に応じて優先度を段階的に変化させることができる．
-なお，優先度の数値が小さいほど，自己位置推定結果の採用を優先する．
+Mag MCL及びWi-Fi MCLでは，第5章で述べた指標に基づいて推定状態を評価し，
+通常状態における優先度をそれぞれ80，90とした．
+異常状態と判断された場合には，優先度を100とする．
 
-ただし，平均LiDAR尤度及びパーティクル分布の広がりに対応する
-失敗指標のいずれかが$\tau_q$以上となった場合，
-LiDAR MCLでは自己位置推定の状態が異常であると判断し，
-優先度を100とする．
-一方，Multi MCLではLiDAR以外の観測情報も使用しているため，
-この条件のみでは異常状態とせず，優先度を80とする．
-また，失敗指標の算出に必要な情報が無効な場合には，
-両MCLとも優先度を100とする．
-
-さらに，第7章で述べたWi-Fi電波強度を用いた尤度評価及び
-他のMCLの自己位置推定結果との整合性評価を行う．
-Wi-Fi電波強度を用いた尤度評価では，
-各MCLのパーティクルに対するWi-Fi電波強度の平均尤度を算出し，
-閾値と比較する．
-この判定はWi-Fi観測の更新時に行い，次の更新まで判定結果を保持する．
-平均尤度が閾値を下回る場合，または初回の判定が完了していない場合には，
-異常状態と判断する．
-
-自己位置推定結果の整合性評価では，
-Wi-Fi MCL及びMag MCLのパーティクル分布から算出した
-95\%誤差楕円を使用する．
-両MCLが整合性評価に利用可能であり，
-LiDAR MCLまたはMulti MCLの推定位置が
-両方の誤差楕円外となった場合には，異常状態と判断する．
-これらの判定のいずれかにおいて異常状態と判断された場合には，
-対象となるMCLの優先度を100とする．
-
-一方，Mag MCL及びWi-Fi MCLでは，失敗指標に基づく
-段階的な優先度の変更は行わず，平均尤度に基づいて優先度を決定する．
-Mag MCLでは，磁気強度の平均尤度が閾値以下となった場合，
-またはWi-Fi電波強度の平均尤度による異常判定が成立した場合に
-優先度を100とし，それ以外の場合は80とする．
-Wi-Fi MCLでは，Wi-Fi電波強度の平均尤度が閾値を下回った場合に
-優先度を100とし，それ以外の場合は90とする．
-
-以上の判定により各MCLの優先度を決定し，
-最も優先度の高いMCLの推定結果を最終的な自己位置とする．
-また，算出した優先度を用いて，
+以上の方法により決定した優先度を用いて，自己位置推定結果の切り替え及び
 次節で述べるMCL間のパーティクル共有を行う．
 
 
@@ -420,6 +317,36 @@ Wi-Fi MCLでは，Wi-Fi観測の更新時にESSが閾値を下回った場合，
 これにより，誤った位置に収束したMCLに対して
 他のMCLが保持する位置仮説を導入し，
 自己位置推定の復帰を図る．
+
+各MCLは，自身が保持するパーティクルの20\%を他のMCLのパーティクルに置き換える．
+MCL $i$が保持するパーティクル数を$N_i$とすると，
+他のMCLから導入するパーティクルの総数$K_i$は次式により算出する．
+
+\begin{equation}
+  K_i=0.2N_i
+  \label{eq:shared_particle_num}
+\end{equation}
+
+各MCLから導入するパーティクルの割合は，それぞれの優先度に基づいて決定する．
+MCL $i$に対するパーティクルの共有元となるMCLの集合を$\mathcal{D}_i$とし，
+MCL $j$の優先度を$p_j$とすると，
+MCL $j$から導入するパーティクルの割合$a_{ij}$は次式により算出する．
+
+\begin{equation}
+  a_{ij}=
+  \frac{100-p_j}
+  {\displaystyle\sum_{k\in\mathcal{D}_i}(100-p_k)}
+  \label{eq:particle_sharing_ratio}
+\end{equation}
+
+これにより，優先度の数値が小さいMCLほど多くのパーティクルを導入し，
+優先度が100のMCLからはパーティクルを導入しない．
+MCL $j$から導入するパーティクル数$K_{ij}$は次式により算出する．
+
+\begin{equation}
+  K_{ij}=K_i a_{ij}
+  \label{eq:particle_sharing_num}
+\end{equation}
 % \section{提案手法の概要}
 
 % 第7章では，LiDAR，地磁気およびWi-Fiの観測情報を用いて各MCLの推定状態を評価し，位置推定に使用するMCLを切り替える手法について述べた．しかし，異常と判定されたMCLが誤った位置に収束している場合，位置推定に使用するMCLを切り替えるだけでは，異常となったMCL自身の推定状態を回復させることはできない．
