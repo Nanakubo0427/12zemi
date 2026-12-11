@@ -4,22 +4,22 @@
 \section{はじめに}
 本章では，本研究室で開発している自律移動ロボットのハードウェア構成及びソフトウェア構成，自己位置推定について述べる．
 ハードウェア構成については，研究で使用するロボットの外観および，搭載センサの詳細及び自己位置推定に使用する外界センサについて述べる．
-次に，ソフトウェア構成については，本研究室の独自システムである自律分散システムとロボット開発で使われるオープンソースであるROSとの連携，マルチナビゲータシステムについて述べる．
+次に本研究室の独自システムである自律分散システムとロボット開発で使われるオープンソースであるROSとの連携について述べる．
 最後に，本研究で用いるLiDARによる自己位置推定手法について述べる．
 自己位置推定で用いる幾何地図とMCLをベースとしたLiDAR MCLについて説明する．
 
-
+% 次に，ソフトウェア構成については，本研究室の独自システムである自律分散システムとロボット開発で使われるオープンソースであるROSとの連携，マルチナビゲータシステムについて述べる．
 
 \section{ハードウェア構成}
-本研究で使用した自律移動ロボットの"Kosobot"の外観を\cref{fig:robot-hardware-specifications}に示す．
-独立2輪差動駆動の車輪型ロボットであり，Kosobotの仕様及び搭載されたハードウェアの詳細を\cref{tab:spec_nict}に示す．
+本研究で使用した独立2輪差動駆動の車輪型ロボットの"Kosobot"の外観を\cref{fig:robot-hardware-specifications}に示す．
+Kosobotの仕様及び搭載されたハードウェアの詳細を\cref{tab:spec_nict}に示す．
 ロボットの前方には3D-LiDARを搭載しており，取得した点群から抽出した2次元スキャンデータを用いて，幾何地図の作成および自己位置推定を行った．
-第4章から第7章の実験ではVLP-16（Range：0.5–100 m，Horizontal FOV：240°\sim290°）を使用し，第5章の屋内の実験ではXT32（Range：0.05–120 m，Horizontal FOV：220°）を使用した．
+本研究の実験ではVLP-16（Range：0.5–100 m，Horizontal FOV：240°\sim290°）を使用した．%第5章の屋内の実験ではXT32（Range：0.05–120 m，Horizontal FOV：220°）を使用した．０．５５3 0.88
 \begin{figure}[htbp]
   \centering
   \begin{subfigure}[t]{0.45\textwidth}
     \centering
-    \includesvg[width=0.553\columnwidth,,
+    \includesvg[width=0.612\columnwidth,,
         inkscapelatex=false]{kosobot.svg}
     \caption{Robot appearance}
     \label{fig:robot-1}
@@ -27,7 +27,7 @@
   \hfil
   \begin{subfigure}[t]{0.45\textwidth}
     \centering
-    \includesvg[width=0.88\columnwidth,,
+    \includesvg[width=0.97\columnwidth,,
         inkscapelatex=false]{kosobot_sensor.svg}
     \caption{Robot devices}
     \label{fig:robot-2}
@@ -52,8 +52,8 @@
     IMU & ICM-20948 (TDK InvenSense) \\ \hline
     IMU (Magnetic) & MPU9250 (TDK InvenSense) $\times$3 \\ 
                    & MTi-630 (Xsens)\\ \hline
-    3D-LiDAR & VLP-16 (Velodyne Lidar) ※Chapter 4,5,6,7 \\
-             & XT32 (Hesai) ※Chapter 5\\ \hline
+    3D-LiDAR & VLP-16 (Velodyne Lidar) \\
+             & XT32 (Hesai) \\ \hline
     2D-LiDAR & RPLIDAR S2M1 $\times$2 (Slamtec) \\ \hline
     Wi-Fi antenna & APA-M25 (ALFA) $\times$8 \\ \hline
     Motor & BLWR5100K-50FR (Oriental motor) \\ \hline
@@ -185,12 +185,9 @@ Wi-FiはIoT化の進む現代においてユビキタスであるため，Wi-Fi�
 \end{figure}
 
 
-\section{ソフトウェア構成}
+\section{自律分散システムとROSの統合}% \subsection{自律分散システムとROSの統合}
 ロボットの自律移動の実現には，前述したセンサから取得した情報をもとに周囲の環境を知覚し，地図作成や自己位置推定，動作計画などの技術を組み合わせた複合的なシステムが必要である．
 本研究室ではロボットの自律移動を実現するために各機能を独立したプロセスとして分割し，並行して実行するマルチプロセスによる分散システムを採用している．
-本節では，マルチプロセスによる自律分散システムおよびマルチナビゲータについて述べる．
-
-\subsection{自律分散システムとROSの統合}
 ロボットにおける分散システムは各機能ごとにモジュール化することで各機能の独立性を高め，システムの拡張や保守を効率的に行うことができる．
 また，ロボットが自律移動する際に各機能が自律分散的に動作することで，
 未知の状況で単一の機能では解決が困難な事態にも対応できる柔軟性や，
@@ -214,19 +211,19 @@ ROS 2はROS 1における通信の信頼性やセキュリティ，リアルタ�
   \label{fig:shm_ros}
 \end{figure}
 
-\subsection{マルチナビゲータシステム}
-ロボットが安全に自律移動を行うには，経路追従の他に障害物回避や画像や音声による人追従や道案内など複数の機能の中から，その時の状況に応じて適切な制御指令が選択されることが望ましい．
-本研究室では，制御指令を入力するプロセスであるナビゲータを状況に応じて切り替えるために，サブサンプションアーキテクチャに基づいたマルチナビゲータシステムを使用している\cite{brooks1986robust}．
-マルチナビゲータの概略図を\cref{fig:multi_navi}に示す．
-本研究室で使用するナビゲータはセンサの計測値や位置推定結果に基づいて動作を行うための速度・角速度に加え，ナビゲータの優先度を算出する．
-これらの出力を共有メモリ上に書き込み，優先度に応じてナビゲータを切り替えることで，ロボットの最善な動作を実現している
-\begin{figure}[h]
-  \centering
-  \includesvg[width=0.7\columnwidth,,
-        inkscapelatex=false]{multi_navi.svg}
-  \caption{Multi navigator systems}
-  \label{fig:multi_navi}
-\end{figure}
+% \subsection{マルチナビゲータシステム}
+% ロボットが安全に自律移動を行うには，経路追従の他に障害物回避や画像や音声による人追従や道案内など複数の機能の中から，その時の状況に応じて適切な制御指令が選択されることが望ましい．
+% 本研究室では，制御指令を入力するプロセスであるナビゲータを状況に応じて切り替えるために，サブサンプションアーキテクチャに基づいたマルチナビゲータシステムを使用している\cite{brooks1986robust}．
+% マルチナビゲータの概略図を\cref{fig:multi_navi}に示す．
+% 本研究室で使用するナビゲータはセンサの計測値や位置推定結果に基づいて動作を行うための速度・角速度に加え，ナビゲータの優先度を算出する．
+% これらの出力を共有メモリ上に書き込み，優先度に応じてナビゲータを切り替えることで，ロボットの最善な動作を実現している
+% \begin{figure}[h]
+%   \centering
+%   \includesvg[width=0.7\columnwidth,,
+%         inkscapelatex=false]{multi_navi.svg}
+%   \caption{Multi navigator systems}
+%   \label{fig:multi_navi}
+% \end{figure}
 
 \section{幾何地図作成}
 幾何地図の作成には，ROS1ではgmapping，ROS2ではslam\_toolboxのSLAMパッケージを使用した．
@@ -429,8 +426,11 @@ MCLでは3.4.1節で説明した通り，1ステップ移動するたびにノ�
 本研究で使用するロボットは社会実装に向けてつくばチャレンジへの出場や大阪・関西万博2025に出展しており，実環境での使用を想定したロボットとなっている．
 磁気センサは，ロボット自身から発せられる磁場の影響を抑えるため，ロボット本体から離して搭載するなどの工夫を行った．
 またWi-Fiセンサは，Wi-Fi信号強度および信号到来角による位置推定を行うため8本のアンテナを使用する．
-次にロボットの自律移動を実現するために自律分散システムとROSとの連携，マルチナビゲータシステムについて述べた．
+次にロボットの効率的な開発や自律移動を実現するために自律分散システムとROSとの連携について述べた．
 特に共有メモリを用いたシステムは，LiDAR,磁気，Wi-Fiの自己位置推定をそれぞれ独立したプロセスで行うための基盤となっている．
 最後に，LiDARに基づく自己位置推定を行うための幾何地図の作成方法や自己位置推定手法について詳細に述べた．
 MCLの基本的なアルゴリズムは，磁気やWi-Fiの自己位置推定においても共通して使用する．
 以上の移動ロボットシステムとLiDAR MCLを基盤として，LiDARと磁気やWi-Fiに基づく不可視地図の自己位置推定の開発と統合に取り組む．
+
+
+% 次にロボットの自律移動を実現するために自律分散システムとROSとの連携，マルチナビゲータシステムについて述べた．
