@@ -304,12 +304,12 @@ ESSの閾値を0.99のLiDAR MCLでは自己位置推定が失敗しているの�
 Mag MCLおよびLiDAR-Mag MCLはGNSS軌跡に近い位置推定結果が得られていることがわかる．
 以上の結果から，異なるセンサ情報を統合することにより，人混みなどの動的環境が存在する環境においても安定した自己位置推定が可能であることを示した．
 
-\begin{figure}[H]
-    \centering
-    \includesvg[width=0.5\columnwidth,inkscapelatex=false]{keio_data.svg}
-    \caption{Robot trajectories estimated by LiDAR MCL, Mag MCL, LiDAR-Mag MCL, and LiDAR MCL (ESS threshold= 0.99) in the shopping center}
-    \label{fig:shoping_data}
-\end{figure}
+% \begin{figure}[H]
+%     \centering
+%     \includesvg[width=0.5\columnwidth,inkscapelatex=false]{keio_data.svg}
+%     \caption{Robot trajectories estimated by LiDAR MCL, Mag MCL, LiDAR-Mag MCL, and LiDAR MCL (ESS threshold= 0.99) in the shopping center}
+%     \label{fig:shoping_data}
+% \end{figure}
 
 
 % -----------------------------
@@ -331,12 +331,13 @@ Mag MCLおよびLiDAR-Mag MCLはGNSS軌跡に近い位置推定結果が得ら�
   \end{tabular}
 \end{table}
 
-\begin{figure}[H]
-    \centering
-    \includesvg[width=0.5\columnwidth,inkscapelatex=false]{lidar_expo.svg}
-    \caption{Robot trajectories estimated by LiDAR MCL, Mag MCL, LiDAR-Mag MCL, and LiDAR MCL (ESS threshold= 0.99) in the Expo environment}
-    \label{fig:expo_data}
-\end{figure}
+
+% \begin{figure}[H]
+%     \centering
+%     \includesvg[width=0.5\columnwidth,inkscapelatex=false]{lidar_expo.svg}
+%     \caption{Robot trajectories estimated by LiDAR MCL, Mag MCL, LiDAR-Mag MCL, and LiDAR MCL (ESS threshold= 0.99) in the Expo environment}
+%     \label{fig:expo_data}
+% \end{figure}
 
 
     % 下段右：lを固定したGPR
@@ -365,6 +366,19 @@ Mag MCLおよびLiDAR-Mag MCLはGNSS軌跡に近い位置推定結果が得ら�
 %     \caption{Robot trajectories estimated by LiDAR MCL, Mag MCL, LiDAR-Mag MCL, and LiDAR MCL (ESS = 0.99) in the Expo environment}
 %     \label{fig:mag_gpr_standard}
 % \end{figure}
+\begin{figure}[H]
+    \centering
+    \includesvg[width=0.5\columnwidth,inkscapelatex=false]{keio_data.svg}
+    \caption{Robot trajectories estimated by LiDAR MCL, Mag MCL, LiDAR-Mag MCL, and LiDAR MCL (ESS threshold= 0.99) in the shopping center}
+    \label{fig:shoping_data}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includesvg[width=0.5\columnwidth,inkscapelatex=false]{lidar_expo.svg}
+    \caption{Robot trajectories estimated by LiDAR MCL, Mag MCL, LiDAR-Mag MCL, and LiDAR MCL (ESS threshold= 0.99) in the Expo environment}
+    \label{fig:expo_data}
+\end{figure}
 
 
 \begin{figure}[H]

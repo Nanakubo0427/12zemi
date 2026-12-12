@@ -13,7 +13,7 @@ LiDAR尤度平均及びパーティクル分布の広がりに基づいて，LiD
 
 \subsection{成功・失敗時の確率分布に基づく失敗指標の算出}
 LiDAR MCL及びMulti MCLの推定状態の信頼性を評価するため，
-5章で述べたLiDAR尤度平均及びパーティクル分布の広がりを使用する．
+5.6節で述べたLiDAR尤度平均及びパーティクル分布の広がりを使用する．
 各指標に基づく失敗指標を算出するため，5章のLiDAR MCLのPath1，Path2における成功データ及び失敗データを用いて，
 ベイズの定理に基づく失敗指標を構築する．
 はじめに，自己位置推定結果に基づいて，自己位置推定の成功及び失敗のラベリングを行う．
@@ -26,6 +26,50 @@ LiDAR MCL及びMulti MCLの推定状態の信頼性を評価するため，
 ヒストグラムの各区間を$B_k$とし，区間$B_k$に含まれる成功データ数及び失敗データ数をそれぞれ$n_{S,k}$，$n_{F,k}$とする．
 また，成功データ及び失敗データの総数をそれぞれ$N_S$，$N_F$とすると，
 各区間における条件付き確率は次式で表される．
+\begin{figure}[t]
+  \centering
+  \captionsetup[subfigure]{margin=0pt, font=small}
+
+  % Top row: mean LiDAR likelihood
+  \begin{subfigure}[t]{0.32\linewidth}
+    \centering
+    \includesvg[width=\linewidth,inkscapelatex=false]{bar_lidar_likelihood_conditional_histogram.svg}
+    \caption{Conditional distributions}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\linewidth}
+    \centering
+    \includesvg[width=\linewidth,inkscapelatex=false]{bar_lidar_likelihood_q_raw.svg}
+    \caption{Raw failure index}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\linewidth}
+    \centering
+    \includesvg[width=\linewidth,inkscapelatex=false]{bar_lidar_likelihood_q_smoothed.svg}
+    \caption{Smoothed failure index}
+  \end{subfigure}
+
+  \par\medskip
+
+  % Bottom row: particle spread
+  \begin{subfigure}[t]{0.32\linewidth}
+    \centering
+    \includesvg[width=\linewidth,inkscapelatex=false]{bar_lidar_spread_conditional_histogram.svg}
+    \caption{Conditional distributions}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\linewidth}
+    \centering
+    \includesvg[width=\linewidth,inkscapelatex=false]{bar_lidar_spread_q_raw.svg}
+    \caption{Raw failure index}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\linewidth}
+    \centering
+    \includesvg[width=\linewidth,inkscapelatex=false]{bar_lidar_spread_q_smoothed.svg}
+    \caption{Smoothed failure index}
+  \end{subfigure}
+
+  % \caption{Conditional distributions and failure indices for LiDAR likelihood mean (top row) and particle spread (bottom row)}
+  \caption{Conditional distributions and failure indices}
+  \label{fig:lidar_failure_index}
+\end{figure}
 \begin{equation}
   P(B_k\mid S)=\frac{n_{S,k}}{N_S},
   \qquad
@@ -58,65 +102,49 @@ LiDAR MCL及びMulti MCLの推定状態の信頼性を評価するため，
   }
   \label{eq:failure_index_smooth}
 \end{equation}
-
-ここで，$G_{\sigma}$はガウシアンカーネル，
-$\sigma$はガウシアンカーネルの標準偏差，
+ここで，$G_{\sigma}$はガウスカーネル，
+$\sigma$はガウスカーネルの標準偏差，
 $\mathcal{J}$は平滑化前の失敗指標が定義されている区間のインデックスの集合を表す．
 本研究では，LiDAR尤度平均の区間幅を0.01，
 パーティクル分布の95\%誤差楕円の長軸半径の区間幅を0.2[m]とし，
-ガウシアンカーネルの標準偏差$\sigma$はいずれも3.0ビンとし，
-平滑化の対象区間から前後9ビンを参照範囲とした．
+ガウスカーネルの標準偏差$\sigma$はいずれも3.0ビンとし，
+各区間を中心として前後9ビンの範囲を平滑化に用いた．
 LiDAR MCLの成功時及び失敗時における各指標の条件付き確率分布と，
 ガウシアンフィルタによる平滑化前後の失敗指標を\cref{fig:lidar_failure_index}に示す．
-LiDAR MCL及びMulti MCLでは，算出されたLiDAR尤度平均及び95\%誤差楕円の長軸半径に対応する失敗指標を
-構築した参照テーブルから取得し，優先度の決定に使用する．
-
-\begin{figure}[tbp]
-  \centering
-  \captionsetup[subfigure]{margin=0pt, font=small}
-
-  % Top row: mean LiDAR likelihood
-  \begin{subfigure}[t]{0.32\linewidth}
-    \centering
-    \includesvg[width=\linewidth,inkscapelatex=false]{figures/06/bar_lidar_likelihood_conditional}
-    \caption{Conditional distributions}
-  \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.32\linewidth}
-    \centering
-    \includesvg[width=\linewidth,inkscapelatex=false]{figures/06/bar_lidar_likelihood_q_raw}
-    \caption{Raw failure index}
-  \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.32\linewidth}
-    \centering
-    \includesvg[width=\linewidth,inkscapelatex=false]{figures/06/bar_lidar_likelihood_q_smooth}
-    \caption{Smoothed failure index}
-  \end{subfigure}
-
-  \par\medskip
-
-  % Bottom row: particle spread
-  \begin{subfigure}[t]{0.32\linewidth}
-    \centering
-    \includesvg[width=\linewidth,inkscapelatex=false]{figures/06/bar_lidar_spread_conditional}
-    \caption{Conditional distributions}
-  \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.32\linewidth}
-    \centering
-    \includesvg[width=\linewidth,inkscapelatex=false]{figures/06/bar_lidar_spread_q_raw}
-    \caption{Raw failure index}
-  \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.32\linewidth}
-    \centering
-    \includesvg[width=\linewidth,inkscapelatex=false]{figures/06/bar_lidar_spread_q_smooth}
-    \caption{Smoothed failure index}
-  \end{subfigure}
-
-  \caption{Conditional distributions and failure indices for LiDAR likelihood mean (top row) and particle spread (bottom row)}
-  \label{fig:lidar_failure_index}
-\end{figure}
+LiDAR MCL及びMulti MCLでは，LiDAR尤度平均に対応する失敗指標を\cref{fig:lidar_failure_index}(c)から，
+95\%誤差楕円の長軸半径に対応する失敗指標を\cref{fig:lidar_failure_index}(f)から取得し，優先度の決定に用いる．
 
 \subsection{各自己位置推定手法の優先度決定}
 
+\begin{table}[tb]
+    \centering
+    \caption{Priority determination criteria for each MCL}
+    \label{tab:priority_criteria}
+    \small
+    \begin{tabular}{lcccc}
+        \hline
+        Determination criterion
+        & LiDAR & Multi & Mag & Wi-Fi \\
+        & MCL & MCL & MCL & MCL \\
+        \hline
+        Normal state
+        & $p_{i,t}$ & $p_{i,t}$ & 80 & 90 \\
+
+        $q_{\ell,i,t}\geq0.8$ or $q_{s,i,t}\geq0.8$
+        & 100 & 80 & -- & -- \\
+
+        $d_{\mathrm{wifi},i,t}^{2}>5.991$ and
+        $d_{\mathrm{mag},i,t}^{2}>5.991$
+        & 100 & 100 & -- & -- \\
+        
+        $\bar{w}_{\mathrm{wifi},i,t}<0.0085$
+        & 100 & 100 & 100 & 100 \\
+
+        $\bar{w}_{\mathrm{mag},i,t}\leq2.0$
+        & -- & -- & 100 & -- \\
+        \hline
+    \end{tabular}
+\end{table}
 LiDAR MCL及びMulti MCLでは，前項で述べた失敗指標を用いて
 優先度を決定する．
 時刻$t$におけるMCL $i$の平均LiDAR尤度及び
