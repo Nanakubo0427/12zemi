@@ -268,6 +268,7 @@ LiDAR MCLは幾何情報の変化により位置推定精度が低下する可�
 そこで，LiDAR MCL，Mag MCL，Wi-Fi MCL，および5.5節で述べたMulti MCLを並列に動作させ，
 各手法が位置推定の状態に応じて優先度を変更し，
 最も優先度の高い手法の位置推定結果を最終的な自己位置とするシステムを構築した．
+なお，優先度は数値が小さいほど高くなるように定義し，優先度が等しい場合にはLiDAR MCL，Multi MCL，Mag MCL，Wi-Fi MCLの順に優先して選択される．
 本手法のシステムを\cref{fig:multi_localizer}に示す．
 各手法の通常時の優先度は，自己位置推定の性能を考慮しLiDAR MCL 40，Multi MCL 50，Mag MCL 60，Wi-Fi MCL 70とした．
 また以下の判定条件を満たした場合は100とした．
@@ -304,7 +305,7 @@ LiDAR MCLは幾何情報の変化により位置推定精度が低下する可�
 
 \begin{figure}[t]
   \centering
-  \includesvg[width=0.7\columnwidth,,
+  \includesvg[width=0.6\columnwidth,,
         inkscapelatex=false]{pose_selector.svg}
   \caption{Pose selection system}
   \label{fig:multi_localizer}
@@ -312,9 +313,10 @@ LiDAR MCLは幾何情報の変化により位置推定精度が低下する可�
 なお，Wi-Fi MCLおよびMag MCLの誤差楕円を用いた判定は，両手法が通常の優先度である場合にのみ行う．
 
 \section{自己位置推定実験}
-\subsection{実験方法}
+\subsection{実験目的}
 本研究では，開発したMag MCL，Wi-Fi MCLと従来手法を比較するとともに，
 車や自転車などの幾何情報が変化する環境における提案手法の有効性を検証する．
+\subsection{実験方法}
 実験は宇都宮大学陽東キャンパスの敷地内で実施し，\cref{fig:path}の2つの経路で評価を行った．
 Path 2に含まれる駐車場および駐輪場では，車，自転車および太陽光パネルを含む環境で幾何地図を作成した後，
 これらの物体を地図上から意図的に削除した．
@@ -338,6 +340,7 @@ Wi-Fi MCLのESSの閾値は0.99，その他の手法の閾値は0.9，パーテ�
     \caption{Path1}
     \label{fig:path1}
   \end{subfigure}
+  % \hspace{0.2\columnwidth}
   \hfill
   \begin{subfigure}[t]{0.4\columnwidth}
     \centering
@@ -360,6 +363,7 @@ Wi-Fi MCLのESSの閾値は0.99，その他の手法の閾値は0.9，パーテ�
     \caption{Geometric map}
     \label{fig:geometric_map}
   \end{subfigure}
+  % \hspace{0.2\columnwidth}
   \hfill
   \begin{subfigure}[t]{0.4\columnwidth}
     \centering
