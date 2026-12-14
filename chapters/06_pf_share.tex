@@ -254,18 +254,17 @@ Wi-Fi MCL及びMixture Wi-Fi MCLのESSの閾値は0.99，その他のMCLの閾�
 \end{figure}
 
 \subsection{実験結果}
-実験結果を\cref{tab:mixture_localization_error}に，各自己位置推定手法の軌跡を\cref{fig:mixture_trajectory}に示す．
+実験結果を\cref{tab:mixture_localization_error}に示す．またパーティクル共有の有無による軌跡の比較をそれぞれ\cref{fig:normal_path}及び\cref{fig:mixture_path}に示す．
 LiDAR MCL及びMixture LiDAR MCLでは，軌跡から両手法ともに一時的に自己位置推定に失敗しており，最大位置誤差もそれぞれ52.72[m]，72.88[m]と大きいことが確認できる．
-一方で，Mixture LiDAR MCLでは，LiDAR MCLと比較して自己位置推定の失敗からの復帰が早く，位置誤差のMAEが8.69[m]から3.07[m]，RMSEが15.91[m]から10.45[m]に減少した．
-このことから，他のMCLからパーティクルを取り込むことで，自己位置推定の失敗からの迅速な復帰が可能であることがわかる．
-
+一方で，Mixture LiDAR MCLでは，LiDAR MCLと比較して自己位置推定の失敗からの復帰が早く，位置誤差のMAEが8.69[m]から3.07[m]，RMSEが15.91[m]から10.45[m]に減少している．
+このことから，他のMCLからパーティクルを取り込むことで，自己位置推定の失敗からの復帰が可能であることがわかる．
 また，パーティクル共有により，Mag MCLでは位置誤差のMAEが1.51[m]から0.85[m]，RMSEが1.75[m]から1.00[m]に減少し，Wi-Fi MCLではMAEが2.74[m]から0.97[m]，RMSEが3.03[m]から1.17[m]に減少した．
 さらに，Wi-Fi MCLの最大位置誤差は6.87[m]から3.46[m]に減少した．
 このことから，Mag MCL及びWi-Fi MCLでは，他のMCLとのパーティクル共有により位置推定精度が向上したことがわかる．
 また，Mixture Multi MCLでは位置誤差のMAEが0.59[m]，RMSEが0.85[m]であり，パーティクル共有を行った場合においてもMulti MCLと同等以上の位置推定精度が得られた．
-さらに，Mixture Pose Selectorの位置誤差のMAEは0.58[m]，RMSEは0.84[m]であり，Mixture Multi MCLと同等の位置推定精度が得られたことから，優先度に基づいて適切な自己位置推定結果を選択できていると考えられる．
-
-以上の結果から，幾何情報が変化する環境においても，優先度に基づく自己位置推定結果の切り替えにより位置推定精度を維持できるとともに，MCL間のパーティクル共有により自己位置推定精度の向上及び自己位置推定の失敗からの迅速な復帰が可能であることを確認し，提案手法の有効性を示した．
+さらに，Mixture Pose Selectorの位置誤差のMAEは0.58[m]，RMSEは0.84[m]であり，Mixture Multi MCLと同等の位置推定精度が得られたことから，\cref{fig:priority_change}に示すように優先度に基づいて適切に自己位置推定結果を選択できていると考えられる．
+以上の結果から，幾何情報が変化する環境においても，優先度に基づく自己位置推定結果の切り替えにより位置推定精度を維持でき，
+パーティクル共有により自己位置推定精度の向上及び自己位置推定の失敗からの復帰が可能なため，提案手法の有効性を示した．
 \begin{table}[H]
   \centering
   \caption{Comparison of localization errors with and without particle sharing}
@@ -324,124 +323,100 @@ LiDAR MCL及びMixture LiDAR MCLでは，軌跡から両手法ともに一時的
   \end{tabular}
 \end{table}
 
+\begin{figure}[H]
+  \centering
+  % SVGの縦横比に合わせて幅を配分し，左右の図の高さを揃える．
+  \begin{subfigure}[t]{0.450\columnwidth}
+    \centering
+    \includesvg[width=\linewidth,inkscapelatex=false]{xy_all_normal.svg}
+    \caption{Without particle sharing}
+    \label{fig:normal_path}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.538\columnwidth}
+    \centering
+    \includesvg[width=\linewidth,inkscapelatex=false]{xy_all_mixture.svg}
+    \caption{With particle sharing}
+    \label{fig:mixture_path}
+  \end{subfigure}
+  \caption{Comparison of localization trajectories with and without particle sharing}
+  \label{fig:mixture_trajectory}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includesvg[width=0.598\columnwidth,,
+        inkscapelatex=false]{mixture_priority_timeseries.svg}
+  \caption{Temporal changes in the priorities of Mixture MCL}
+  \label{fig:priority_change}
+\end{figure}
+
 \section{考察}
+実験結果から優先度に基づくMCL間のパーティクル共有及び自己位置推定の切り替えシステムが有効であると示した．
+Mixture LiDAR MCL及びLiDAR MCLは実験結果の軌跡より幾何地図上の削除された駐車場及び駐輪場付近から，自己位置推定が一時的に失敗している．
+\cref{fig:lidar_mixlidar}に示すようにLiDAR MCLでは，パーティクルの広がりが増大するとともに位置誤差が増加してきており，局所解が生じたため自己位置推定の復帰に時間がかかっている．
+本実験では最終的に自己位置推定に復帰したが，真値付近にパーティクルが存在しない状態が継続することで自己位置推定の復帰が困難になる可能性がある．
+一方で，Mixture LiDAR MCLでは，自己位置推定の信頼性低下に伴い優先度が100となりパーティクル共有によるリサンプリングを繰り返すことで復帰を試みている．
+観測点群と幾何地図の誤対応によって一時的に大きな位置誤差が生じたものの，LiDAR MCLよりも短時間で位置推定に復帰している．
+これはパーティクル共有によって真値付近にパーティクルがサンプリングされることで，観測点群と幾何地図が正しく照合した際に真値付近のパーティクルに高い重みが与えられたため復帰できたと考える．
+また，Mixture LiDAR MCLが自己位置推定に失敗している間は，優先度が100になることでシステム全体の位置推定に与える影響を抑制できた．
+したがって，Mixture MCLでは優先度の低下に伴い他のMCLからパーティクルを共有してもらうことで，真値付近の位置仮説を保持でき，自己位置推定の復帰性能が向上すると考える．
+\begin{figure}[H]
+  \centering
+  \includesvg[width=0.8\columnwidth,,
+        inkscapelatex=false]{discussion_lidar_error_spread.svg}
+  \caption{Temporal changes in position error and particle spread of LiDAR MCL with and without particle sharing}
+  \label{fig:lidar_mixlidar}
+\end{figure}
 
+Mag MCL及びWi-Fi MCLでは，パーティクル共有を行うことで，行わない場合と比較して位置推定精度が向上した．
+これはMixture LiDAR MCLとMixture Multi MCLから真値付近のパーティクルを共有してもらうことで，位置推定の補正に寄与したためと考える．
+\cref{fig:hakohigezu}に，パーティクル共有の有無によるMag MCLおよびWi-Fi MCLの推定分布と参照位置との二乗マハラノビス距離を箱ひげ図で示す．
+箱ひげ図より，Mixture Mag MCLおよびMixture Wi-Fi MCLではパーティクル共有を行わない場合と比較して四分位範囲が小さく，95\%誤差楕円の内包率もともに100\%となった．
+このことから，パーティクル共有によって真値付近にパーティクルをより安定して保持していたと考えられる．
+一方，\cref{fig:mixwifi_mixmag}に示すようにパーティクル共有を行わない手法と比較してパーティクルの広がりが小さくなったものの，
+Mixture Mag MCLおよびMixture Wi-Fi MCLの95\%誤差楕円の長軸半径の平均値は，それぞれ3.71[m]，5.59[m]であり，依然としてパーティクル分布の広がりが残っている．
+これはパーティクルの共有によって分布が過度に収束することなく，磁気およびWi-Fiの観測情報が持つ位置推定の曖昧さを反映していると考えられる．
+また，これらのMCLはLiDARを観測情報に使用していないため，観測点群と幾何地図の誤対応による局所解に陥る影響を受けない．
+したがって，パーティクル共有により位置推定精度の改善と不確実性の維持に加え，LiDARとは異なる観測情報を利用することで，自己位置推定の失敗時における復帰や補完に貢献できると考えられる．
 
+\begin{figure}[H]
+  \centering
+  \includesvg[width=0.6\columnwidth,,
+        inkscapelatex=false]{discussion_mag_wifi_d2_all.svg}
+  \caption{Comparison of squared Mahalanobis distances for Mag MCL and Wi-Fi MCL with and without particle sharing}
+  \label{fig:hakohigezu}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includesvg[width=0.7\columnwidth,,
+        inkscapelatex=false]{discussion_mag_wifi_r95_comparison.svg}
+  \caption{Temporal changes in particle spread of Mag MCL (top) and Wi-Fi MCL (bottom) with and without particle sharing}
+  \label{fig:mixwifi_mixmag}
+\end{figure}
+
+最後に，Mixture Multi MCLはMulti MCLと同等以上の位置推定精度が得られており，パーティクルの共有を行った場合でも位置推定精度を維持できた．
+\cref{fig:mixture_multi}に，位置誤差が1[m]以上となった際のMulti MCLの95\%および99\%誤差楕円における参照位置の包含率を示す．
+Mixture Multi MCLでは，評価対象のすべてで参照位置が95\%誤差楕円内に含まれていた．
+一方，パーティクル共有を行わないMulti MCLでは，95\%誤差楕円外率が4.81\%，95\%誤差楕円外率が2.59\%となっており一時的に真値付近にパーティクルが存在しない可能性がある．
+Multi MCLはLiDARを観測情報に使用するため，観測点群と幾何地図の誤対応によって位置推定に失敗する可能性がある．
+これに対し，Mixture Multi MCLでは，優先度の低下時にMag MCLやWi-Fi MCLからパーティクルを共有されることで，位置誤差が増大した場合でも真値付近にパーティクル分布を維持できたと考える．
+以上より，優先度に基づくMCL間のパーティクル共有は，各MCLの位置推定精度の改善や真値付近への推定分布を維持に寄与し，
+自己位置推定の切り替えと組み合わせることで，自己位置推定システム全体のロバスト性の向上に貢献できると考察する．
+\begin{figure}[H]
+  \centering
+  \includesvg[width=0.7\columnwidth,,
+        inkscapelatex=false]{discussion_multi_ellipse_coverage_bar.svg}
+  \caption{Temporal changes in particle spread of Mag MCL (top) and Wi-Fi MCL (bottom) with and without particle sharing}
+  \label{fig:mixture_multi}
+\end{figure}
 \section{おわりに}
 
 
+３．mutli mcl
+通常のmulti mclは位置誤差が1m以上の区間で真値にmultiｍｃｌの誤差楕円がかぶっていないデータが３件された
+一方でmixtureは今回の実験で確認されていない
+mulitもlidarを使っているため変にミスマッチング設楽市推定失敗の可能性があるがmagやwifiｐｆが補完してくれるシステムなため安定性の工場に貢献
+つまり効果ある
+つまりロバスト性が上がった
 
-
-
-% \section{シミュレーション環境の構築}
-% \label{sec:sim_environment}
-
-% 本研究では，LiDAR，地磁気，Wi-Fi，およびこれらを組み合わせた Multi MCL を並列に動作させ，各 MCL の推定状態に応じて粒子を共有する手法を提案する．各 MCL の観測整合性および粒子分布の状態を優先度として表し，その優先度に基づいて外部粒子の導入量と取り込み元を決定する．
-
-% LiDAR MCL および Multi MCL では，自身の粒子フィルタによる推定を基本とし，推定状態の悪化に応じて他の MCL の位置仮説を導入する．一方，地磁気 MCL および Wi-Fi MCL は，単独では位置推定の精度や識別性が十分でない場合を想定し，通常状態でもリサンプリングのたびに外部粒子を導入する．このように，各 MCL の特性に応じて粒子共有の方針を変えることで，推定の継続性と，推定状態が悪化した際の回復を図る．
-
-% 各 MCL の優先度を $p_i$ とする．優先度は数値が小さいほど採用を優先し，異常状態を $p_i=100$ で表す．基準優先度は，LiDAR MCL と Multi MCL を $0$，地磁気 MCL を $80$，Wi-Fi MCL を $90$ とする．これは，良好な状態にある LiDAR・Multi MCL の位置仮説を優先的に利用し，地磁気・Wi-Fi MCL を補助的な位置仮説の供給源として扱う設計である．
-
-% LiDAR MCL および Multi MCL の優先度は，平均 LiDAR 尤度と粒子分布の広がりから求める．平均 LiDAR 尤度には一次ローパスフィルタを適用し，一時的な観測変動の影響を抑える．
-% \begin{equation}
-%   \bar{\ell}_{i,t}
-%   =
-%   (1-\alpha)\bar{\ell}_{i,t-1}
-%   +\alpha\ell_{i,t}.
-%   \label{eq:lidar_likelihood_lpf}
-% \end{equation}
-% ここで，$\ell_{i,t}$ は時刻 $t$ における平均 LiDAR 尤度，$\bar{\ell}_{i,t}$ は平滑化後の値である．
-
-% 粒子分布の広がりには，粒子の二次元位置から等重みで算出した共分散行列 $\Sigma_{i,t}$ を用い，次式で表される誤差楕円の長半径を使用する．
-% \begin{equation}
-%   s_{i,t}
-%   =
-%   \sqrt{\chi^2_{2,0.95}\lambda_{\max}(\Sigma_{i,t})}.
-%   \label{eq:particle_spread}
-% \end{equation}
-% ここで，$\lambda_{\max}$ は最大固有値であり，$\chi^2_{2,0.95}=5.991$ とする．この値は粒子分布の広がりを評価するための尺度として使用する．
-
-% 平滑化後の LiDAR 尤度と分布の広がりを，それぞれ事前に用意した参照テーブルにより，失敗指標 $q_{\ell,i,t}$，$q_{s,i,t}$ に変換する．参照テーブルには各指標の区間に対応する平滑化済みの失敗指標が格納されており，LiDAR 尤度の低下や粒子分布の拡大に伴う推定状態の悪化を評価する．各指標の上下限を超えた場合には，良好側を $0$，悪化側を $1$ とする．
-
-% 両指標の平均を
-% \begin{equation}
-%   \bar{q}_{i,t}
-%   =
-%   \frac{q_{\ell,i,t}+q_{s,i,t}}{2}
-%   \label{eq:mean_failure_indicator}
-% \end{equation}
-% とし，通常時の優先度を
-% \begin{equation}
-%   p_{i,t}
-%   =
-%   \operatorname{clip}
-%   \left(
-%     \operatorname{round}
-%     \left[
-%       b_i+(u-b_i)\frac{\bar{q}_{i,t}}{\tau_q}
-%     \right],
-%     b_i,u
-%   \right)
-%   \label{eq:normal_priority}
-% \end{equation}
-% で算出する．ここで，$b_i$ は基準優先度，$u=80$ は通常時の上限，$\tau_q=0.8$ は失敗指標の判定閾値である．
-
-% ただし，いずれかの失敗指標が閾値以上となった場合，LiDAR MCL では優先度を $100$ とする．Multi MCL では，LiDAR 以外の観測も使用することを考慮し，この条件だけでは異常状態とせず，優先度を通常時の上限 $80$ とする．指標の算出に必要な情報が無効な場合は，両 MCL とも優先度を $100$ とする．
-
-% さらに，Wi-Fi 観測との整合性，および他の MCL との位置整合性によって異常判定を補完する．Wi-Fi 観測との整合性は，各 MCL が保持する粒子群の平均 Wi-Fi 尤度を用いて評価する．Wi-Fi 観測の更新時に閾値判定を行い，次の更新まではその結果を保持する．平均尤度が閾値未満の場合，または初回の判定が行われていない場合は，異常状態とする．
-
-% 位置整合性については，LiDAR MCL または Multi MCL の推定位置が，Wi-Fi MCL と地磁気 MCL の誤差楕円内にあるかを評価する．取り込み元として利用可能な両 MCL に対し，自身の推定位置が両方の楕円外にある場合は異常状態とする．楕円内外の判定には，共分散行列を正則化したマハラノビス距離を用いる．Wi-Fi 尤度判定または位置整合性判定が異常となった場合，LiDAR MCL と Multi MCL の優先度を $100$ に設定する．
-
-% 地磁気 MCL では，平均地磁気尤度が閾値以下の場合，または Wi-Fi 尤度判定が異常の場合に優先度を $100$ とし，それ以外では基準優先度 $80$ を用いる．Wi-Fi MCL では，Wi-Fi 尤度判定に応じて基準優先度 $90$ と異常時の $100$ を切り替える．
-
-% 粒子共有では，各 MCL の優先度に応じて，粒子集合の一部を他の MCL 由来の粒子で置き換える．外部粒子の導入割合を $\rho_i$ とし，次式で決定する．
-% \begin{equation}
-%   \rho_i
-%   =
-%   \begin{cases}
-%     0.2,
-%       & p_i=100, \\[3pt]
-%     0.2\,
-%     \operatorname{clip}
-%     \left(
-%       \dfrac{p_i-b_i}{80-b_i},0,1
-%     \right),
-%       & i\in\{\mathrm{LiDAR},\mathrm{Multi}\},
-%         \quad p_i\ne100, \\[8pt]
-%     0.2,
-%       & i\in\{\mathrm{Mag},\mathrm{WiFi}\},
-%         \quad p_i\ne100.
-%   \end{cases}
-%   \label{eq:particle_sharing_ratio}
-% \end{equation}
-
-% LiDAR MCL および Multi MCL は，優先度が基準値にある場合には自身の粒子のみを使用する．推定状態が悪化して優先度の数値が増加すると，外部粒子の割合を最大 $20\%$ まで増やす．これにより，自身の推定を維持しながら，状態の悪化に応じて他の MCL の位置仮説を取り込む．
-
-% 地磁気 MCL および Wi-Fi MCL は，通常状態でも外部粒子を $20\%$ 導入する．これは，単独観測による位置推定の曖昧さを，他の MCL が保持する位置仮説によって補うためである．なお，いずれの MCL も異常時の共有割合は $20\%$ であり，異常状態への移行によって共有割合をさらに増やす設定にはしていない．
-
-% MCL $i$ の粒子数を $N_i$ とすると，外部から導入する粒子数は
-% \begin{equation}
-%   K_i
-%   =
-%   \operatorname{round}(N_i\rho_i)
-%   \label{eq:external_particle_count}
-% \end{equation}
-% となる．自身から $N_i-K_i$ 個，他の MCL から合計 $K_i$ 個を抽出することで，総粒子数を維持する．
-
-% 取り込み元は，自身以外の MCL のうち，優先度が $0$ 以上 $95$ 以下であり，粒子情報が有効なものとする．利用可能な取り込み元の集合を $\mathcal{D}_i$ とし，MCL $j$ からの採用比率を
-% \begin{equation}
-%   a_{ij}
-%   =
-%   \frac{100-p_j}
-%        {\displaystyle\sum_{k\in\mathcal{D}_i}(100-p_k)}
-%   \label{eq:donor_allocation_ratio}
-% \end{equation}
-% で決定する．これにより，優先度の数値が小さい MCL ほど多くの粒子を提供する．採用数の整数化には最大剰余法を用い，外部粒子数の合計を $K_i$ に一致させる．利用可能な取り込み元が存在しない場合は，自身の粒子のみを使用する．
-
-% 各取り込み元の内部では，粒子重みに基づく系統的リサンプリングによって指定個数の粒子を抽出する．したがって，本手法は，MCL 間では優先度に基づいて採用数を配分し，各 MCL 内では観測に基づく粒子重みによって位置仮説を選択する，二段階の粒子選択として構成される．
-
-% 共有を伴うリサンプリングは，有効サンプルサイズに基づいて実行する．LiDAR・地磁気・Multi MCL では，通常時は有効サンプルサイズの低下に加え，前回のリサンプリングからの移動距離または回転角を実行条件とする．異常状態ではこれらの条件によらず実行する．Wi-Fi MCL では，Wi-Fi 観測の更新時に，有効サンプルサイズの低下または異常状態を条件として実行する．これにより，各 MCL の観測更新と推定状態に応じたタイミングで粒子集合を再構成する．
-
-
-
-% \section{考察}
+今の考察でそれぞれの考察ごとになにか有用なデータであったり見せられる図とかありますかね
