@@ -2,18 +2,18 @@
 \label{cha:pf_share}
 \graphicspath{{figures/06}}
 \section{はじめに}
-5章では，各自己位置推定手法の推定状態を評価するため，各指標をあらかじめ設定した閾値と比較することで優先度を決定した．
+第5章では，各自己位置推定手法の推定状態を評価するため，各指標をあらかじめ設定した閾値と比較することで優先度を決定した．
 しかし，閾値に基づく判定では，LiDAR MCLやMulti MCLの信頼性が低下しても，判定条件を満たすまでは優先度が変化しない．
 そこで，本章では，失敗指標に応じて優先度を段階的に変化させるとともに，各MCLの優先度に基づいてパーティクルを共有する手法を提案する．
 \section{推定状態に応じた優先度決定}
 LiDAR尤度平均及びパーティクル分布の広がりに基づいて，LiDAR MCL及びMulti MCLの信頼性を評価する指標を提案する．
-本研究では，5章のLiDAR MCLの成功時及び失敗時における各指標の確率分布から失敗指標を算出し，
-この指標を優先度に反映させることで，信頼度合いに応じて優先度を段階的に変化させる手法を提案する．
+本研究では，第5章の実験におけるLiDAR MCLの成功時及び失敗時における各指標の確率分布から失敗指標を算出し，
+この指標を優先度に反映させることで，推定状態の信頼性に応じて優先度を段階的に変化させる手法を提案する．
 
 \subsection{成功・失敗時の確率分布に基づく失敗指標の算出}
 LiDAR MCL及びMulti MCLの推定状態の信頼性を評価するため，
 5.6節で述べたLiDAR尤度平均及びパーティクル分布の広がりを使用する．
-各指標に基づく失敗指標を算出するため，5章のLiDAR MCLのPath1，Path2における成功データ及び失敗データを用いて，
+各指標に基づく失敗指標を算出するため，第5章の実験におけるLiDAR MCLのPath 1，Path 2における成功データ及び失敗データを用いて，
 ベイズの定理に基づく失敗指標を構築する．
 はじめに，自己位置推定結果に基づいて，自己位置推定の成功及び失敗のラベリングを行う．
 本研究では，位置推定の誤差が0.8[m]未満の場合を成功状態$S$，0.8[m]以上の場合を失敗状態$F$とする．
@@ -84,7 +84,7 @@ LiDAR MCL及びMulti MCLの推定状態の信頼性を評価するため，
   \label{eq:failure_index}
 \end{equation}
 失敗指標$q_k$は0から1の値をとり，
-1に近いほど失敗時に観測されやすい失敗指標であることを表す．
+1に近いほど失敗状態で観測される傾向が強いことを表す．
 ただし，各区間に含まれるデータ数のばらつきにより，隣接する区間において失敗指標が急激に変化する可能性がある．
 このような失敗指標の急激な変化は，優先度が意図せずに大きく変化する要因となる．
 そこで，失敗指標の急激な変化を抑制するとともに，データが存在しない区間の失敗指標を補完するため，ガウシアンフィルタを適用する．
@@ -105,7 +105,7 @@ LiDAR MCL及びMulti MCLの推定状態の信頼性を評価するため，
 $\sigma$はガウスカーネルの標準偏差，
 $\mathcal{J}$は平滑化前の失敗指標が定義されている区間のインデックスの集合を表す．
 本研究では，LiDAR尤度平均の区間幅を0.01，
-パーティクル分布の95\%誤差楕円の長軸半径の区間幅を0.2[m]とし，
+パーティクル分布の95\%誤差楕円の長軸半径の区間幅を0.2[m]とした．
 ガウスカーネルの標準偏差$\sigma$はいずれも3.0ビンとし，
 各区間を中心として前後9ビンの範囲を平滑化に用いた．
 LiDAR MCLの成功時及び失敗時における各指標の条件付き確率分布と，
@@ -122,16 +122,13 @@ LiDAR MCL及びMulti MCLにおけるLiDAR尤度平均及びパーティクル分
   \quad (0\leq p_i<80)
   \label{eq:priority_control}
 \end{equation}
-これにより，失敗指標の平均による信頼性の低下に伴い，LiDAR MCL及びMulti MCLの優先度を段階的に低下させる．
+これにより，失敗指標の増加に伴い，LiDAR MCL及びMulti MCLの優先度を段階的に低下させる．
 ただし，$q_{\ell,i}$，$q_{s,i}$のいずれかが0.8以上となった場合にLiDAR MCLでは優先度を100とし，
-Multi MCLではMag MCLの通常時と同じ80を上限とする．
-これはMulti MCLでは磁気やWi-Fiの観測尤度を扱っているため，4章や5章の実験のようにロバスト性の高い位置推定が可能だからである．
-また，5.6節と同様に，RSS尤度平均が閾値を下回る及び推定位置がWi-Fi MCLとMag MCLのパーティクル分布から算出した95\%誤差楕円外となった場合は両手法とも優先度が100となる．
+Multi MCLではMag MCLの通常時と同じ80とする．
+これはMulti MCLでは磁気やWi-Fiの観測尤度を扱っているため，第4章や第5章の実験のようにロバストな自己位置推定が可能だからである．
+また，5.6節と同様に，RSS尤度平均が閾値を下回る，または推定位置がWi-Fi MCLとMag MCLのパーティクル分布から算出した95\%誤差楕円外となった場合は両手法とも優先度が100となる．
 Mag MCL及びWi-Fi MCLでは，5.6節で述べた指標に基づいて優先度を評価し，通常状態における優先度をそれぞれ80，90とした．
 各MCLの優先度の決定条件を\cref{tab:priority_criteria}に示す．
-ここで，$d_{\mathrm{wifi},i}^{2}$及び$d_{\mathrm{mag},i}^{2}$は，MCL $i$の推定位置とWi-Fi MCL及びMag MCLのパーティクル分布との二乗マハラノビス距離をそれぞれ表す．
-また，$\bar{\omega}_{\mathrm{wifi},i}$及び$\bar{\omega}_{\mathrm{mag},i}$は，MCL $i$におけるRSS尤度平均及び磁気強度尤度平均をそれぞれ表す．
-以上の方法により決定した優先度を用いて，位置推定切り替え及び次節で述べるMCL間のパーティクル共有を行う．
 \begin{table}[H]
     \centering
     \caption{Priority determination criteria for each MCL}
@@ -161,7 +158,9 @@ Mag MCL及びWi-Fi MCLでは，5.6節で述べた指標に基づいて優先度�
         \hline
     \end{tabular}
 \end{table}
-
+ここで，$d_{\mathrm{wifi},i}^{2}$及び$d_{\mathrm{mag},i}^{2}$は，MCL $i$の推定位置とWi-Fi MCL及びMag MCLのパーティクル分布との二乗マハラノビス距離をそれぞれ表す．
+また，$\bar{\omega}_{\mathrm{wifi},i}$及び$\bar{\omega}_{\mathrm{mag},i}$は，MCL $i$におけるRSS尤度平均及び磁気強度尤度平均をそれぞれ表す．
+以上の方法により決定した優先度を用いて，自己位置推定切り替え及び次節で述べるMCL間のパーティクル共有を行う．
 \section{優先度に基づくMCL間のパーティクル共有}
 \begin{figure}[h]
   \centering
@@ -172,17 +171,17 @@ Mag MCL及びWi-Fi MCLでは，5.6節で述べた指標に基づいて優先度�
 \end{figure}
 本章で提案する自己位置推定システムの構成を\cref{fig:particle_share_system}に示す．
 各自己位置推定手法はMCLのアルゴリズムに基づき，オドメトリによる状態予測，センサの観測情報に基づく尤度評価，
-重み付け平均による位置の算出と優先度の更新を行い，共有メモリに推定した自己位置およびパーティクルの情報を共有メモリに書き込む．
+重み付け平均による位置の算出と優先度の更新を行い，推定した自己位置，優先度及びパーティクルの情報を共有メモリに書き込む．
 次に，ESSや優先度等によりリサンプリングを行うか決定する．
-リサンプリングを行う際はパーティクルの共有の有無を判断し，
+リサンプリングを行う際はパーティクル共有の有無を判断し，
 共有無しなら通常のリサンプリング，共有が必要と判断したら，共有メモリに書き込まれた他のMCLのパーティクルを参照する．
-自身と各共有元のパーティクル集合から、割り当てられた個数をそれぞれ系統サンプリングし、結合して新たなパーティクルを構築する．
+自身と各共有元のパーティクル集合から，割り当てられた個数をそれぞれ系統サンプリングし，結合して新たなパーティクルを構成する．
 また，Pose Selectorでは，共有メモリ上の各MCLの優先度を比較し，
 最も優先度の高いMCLの推定結果を最終的な自己位置としてナビゲーションに活用する．
 以上が本手法の自己位置推定のアルゴリズムである．
-以下にパーティクルを置き換える手法の説明を述べる．
+以下にパーティクルの共有方法を述べる．
 
-他のMCLから自身のパーティクルを置き換える割合$\rho_i$を次式により算出する．
+自身のパーティクルを他のMCLのパーティクルに置き換える割合$\rho_i$を次式により算出する．
 
 \begin{equation}
 \rho_i=
@@ -199,9 +198,9 @@ LiDAR MCL及びMulti MCLでは，優先度の値が0の場合には自身のパ�
 これにより，推定状態が良好な場合には自身のパーティクル分布を維持することで不必要なパーティクル共有を抑制するとともに，
 推定状態が悪化した場合には他のMCLのパーティクルを取り込むことができる．
 一方，Mag MCL及びWi-Fi MCLでは，LiDAR MCL及びMulti MCLと比較して位置推定精度が低く，異なる位置においても類似した観測値が得られる可能性がある．
-そのため，リサンプリング時には自身のパーティクルの20\%を他のMCLのパーティクルに置き換える．
+そのため，リサンプリング時には自身のパーティクルの20\%を他MCLのパーティクルに置き換える．
 次に，各MCLの優先度に基づいて，共有するパーティクル数の配分を決定する．
-MCL $i$の共有元となるMCLの集合を$\mathcal{D}_i$とし，MCL $j$の優先度を$p_j$とすると，他MCLから導入するパーティクルの採用比率$a_{ij}$は次式により算出する．
+MCL $i$の共有元となるMCLの集合を$\mathcal{D}_i$とし，MCL $j$の優先度を$p_j$とすると，MCL$j$から導入するパーティクルの採用比率$a_{ij}$は次式により算出する．
 \begin{equation}
   a_{ij}=
   \frac{100-p_j}
@@ -216,7 +215,7 @@ MCL $i$が保持するパーティクル数を$N_i$とすると，パーティ�
   \label{eq:particle_mixture_number}
 \end{equation}
 これにより，総パーティクル数を一定に維持しながら，優先度の高いMCLほど多くのパーティクルを導入することができる．
-なお，共有元は自身以外の優先度の値が100未満のMCLとし，共有元が存在しない場合には通常のリサンプリング使用する．
+なお，共有元は自身以外の優先度の値が100未満のMCLとし，共有元が存在しない場合には通常のリサンプリングを行う．
 また，優先度が100となったMCLでは，通常時のリサンプリング条件によらず観測情報の更新のたびにリサンプリングを行うことで，自己位置推定の迅速な復帰を図る．
 
 \section{自己位置推定実験}
@@ -224,34 +223,34 @@ MCL $i$が保持するパーティクル数を$N_i$とすると，パーティ�
 本実験では，幾何情報が変化する環境において，MCL間のパーティクル共有の有無による自己位置推定性能の比較を行い，提案手法の有効性を検証する．
 以降，パーティクル共有を行うLiDAR MCL，Multi MCL，Mag MCL及びWi-Fi MCLを，それぞれMixture LiDAR MCL，Mixture Multi MCL，Mixture Mag MCL及びMixture Wi-Fi MCLと呼ぶ．
 \subsection{実験方法}
-実験は宇都宮大学陽東キャンパスの敷地内で実施し，\cref{fig:path1_06}に示す経路で評価を行った．
+実験は宇都宮大学陽東キャンパスの敷地内で実施し，\cref{fig:Path2}に示す経路で評価を行った．
 第5章と同様に，駐車場及び駐輪場に存在する車，自転車及び太陽光パネルを幾何地図上から意図的に削除し，地図と実環境の幾何情報が異なる状況を再現した．
 実験方法は，ロボットを走行させ，磁気強度，オドメトリ，LiDARによる点群情報及びWi-Fi電波強度情報をrosbagに記録し，
 rosbagを用いて物体を削除していない幾何地図を使用したESSの閾値を0.99とするLiDAR MCLの推定結果を評価基準とした．
 一方，比較対象となる各手法では，物体を削除した幾何地図を使用し，パーティクル共有の有無による自己位置推定性能の比較を行った．
 Wi-Fi MCL及びMixture Wi-Fi MCLのESSの閾値は0.99，その他のMCLの閾値は0.9とし，各MCLのパーティクル数は1000個とした．
 また，磁気地図及び幾何地図のグリッドサイズは0.2[m]，Wi-Fi地図は1.0[m]とした．
-\begin{figure}[t]
-  \centering
-  \begin{subfigure}[t]{0.4\columnwidth}
-    \centering
-    \includegraphics[width=\linewidth]{../05/Path2.png}
-    \caption{Path}
-    \label{fig:path1_06}
-  \end{subfigure}
-  \hfill
-  \begin{subfigure}[t]{0.35\columnwidth}
-    \centering
-    \includesvg[
-      width=\linewidth,
-      inkscapelatex=false
-    ]{../05/map_8zemi_delete.svg}
-    \caption{Geometric map with objects removed}
-    \label{fig:geomap_06}
-  \end{subfigure}
-  \caption{Path used for Experiment}
-  \label{fig:path06}
-\end{figure}
+% \begin{figure}[t]
+%   \centering
+%   \begin{subfigure}[t]{0.3\columnwidth}
+%     \centering
+%     \includegraphics[width=\linewidth]{../05/Path2.png}
+%     \caption{Path}
+%     \label{fig:path1_06}
+%   \end{subfigure}
+%   \hspace{0.3\columnwidth}
+%   \begin{subfigure}[t]{0.25\columnwidth}
+%     \centering
+%     \includesvg[
+%       width=\linewidth,
+%       inkscapelatex=false
+%     ]{../05/map_8zemi_delete.svg}
+%     \caption{Geometric map with objects removed}
+%     \label{fig:geomap_06}
+%   \end{subfigure}
+%   \caption{Path used for Experiment}
+%   \label{fig:path06}
+% \end{figure}
 
 \subsection{実験結果}
 実験結果を\cref{tab:mixture_localization_error}に示す．またパーティクル共有の有無による軌跡の比較をそれぞれ\cref{fig:normal_path}及び\cref{fig:mixture_path}に示す．
@@ -265,6 +264,15 @@ LiDAR MCL及びMixture LiDAR MCLでは，軌跡から両手法ともに一時的
 さらに，Mixture Pose Selectorの位置誤差のMAEは0.58[m]，RMSEは0.84[m]であり，Mixture Multi MCLと同等の位置推定精度が得られたことから，\cref{fig:priority_change}に示すように優先度に基づいて適切に自己位置推定結果を選択できていると考えられる．
 以上の結果から，幾何情報が変化する環境においても，優先度に基づく自己位置推定結果の切り替えにより位置推定精度を維持でき，
 パーティクル共有により自己位置推定精度の向上及び自己位置推定の失敗からの復帰が可能なため，提案手法の有効性を示した．
+
+\begin{figure}[H]
+  \centering
+  \includesvg[width=0.75\columnwidth,,
+        inkscapelatex=false]{mixture_priority_timeseries.svg}
+  \caption{Temporal changes in the priorities of Mixture MCL}
+  \label{fig:priority_change}
+\end{figure}
+
 \begin{table}[H]
   \centering
   \caption{Comparison of localization errors with and without particle sharing}
@@ -342,24 +350,16 @@ LiDAR MCL及びMixture LiDAR MCLでは，軌跡から両手法ともに一時的
   \label{fig:mixture_trajectory}
 \end{figure}
 
-\begin{figure}[H]
-  \centering
-  \includesvg[width=0.598\columnwidth,,
-        inkscapelatex=false]{mixture_priority_timeseries.svg}
-  \caption{Temporal changes in the priorities of Mixture MCL}
-  \label{fig:priority_change}
-\end{figure}
-
 \section{考察}
 実験結果から優先度に基づくMCL間のパーティクル共有及び自己位置推定の切り替えシステムが有効であると示した．
-Mixture LiDAR MCL及びLiDAR MCLは実験結果の軌跡より幾何地図上の削除された駐車場及び駐輪場付近から，自己位置推定が一時的に失敗している．
+Mixture LiDAR MCL及びLiDAR MCLは実験結果の軌跡より幾何地図上で物体を削除した駐車場及び駐輪場付近から，自己位置推定が一時的に失敗している．
 \cref{fig:lidar_mixlidar}に示すようにLiDAR MCLでは，パーティクルの広がりが増大するとともに位置誤差が増加してきており，局所解が生じたため自己位置推定の復帰に時間がかかっている．
 本実験では最終的に自己位置推定に復帰したが，真値付近にパーティクルが存在しない状態が継続することで自己位置推定の復帰が困難になる可能性がある．
 一方で，Mixture LiDAR MCLでは，自己位置推定の信頼性低下に伴い優先度が100となりパーティクル共有によるリサンプリングを繰り返すことで復帰を試みている．
 観測点群と幾何地図の誤対応によって一時的に大きな位置誤差が生じたものの，LiDAR MCLよりも短時間で位置推定に復帰している．
 これはパーティクル共有によって真値付近にパーティクルがサンプリングされることで，観測点群と幾何地図が正しく照合した際に真値付近のパーティクルに高い重みが与えられたため復帰できたと考える．
 また，Mixture LiDAR MCLが自己位置推定に失敗している間は，優先度が100になることでシステム全体の位置推定に与える影響を抑制できた．
-したがって，Mixture MCLでは優先度の低下に伴い他のMCLからパーティクルを共有してもらうことで，真値付近の位置仮説を保持でき，自己位置推定の復帰性能が向上すると考える．
+したがって，Mixture MCLでは優先度の低下に伴い他のMCLからパーティクルを取り込むことで，真値付近の位置仮説を保持でき，自己位置推定の復帰性能が向上すると考える．
 \begin{figure}[H]
   \centering
   \includesvg[width=0.8\columnwidth,,
@@ -369,13 +369,13 @@ Mixture LiDAR MCL及びLiDAR MCLは実験結果の軌跡より幾何地図上の
 \end{figure}
 
 Mag MCL及びWi-Fi MCLでは，パーティクル共有を行うことで，行わない場合と比較して位置推定精度が向上した．
-これはMixture LiDAR MCLとMixture Multi MCLから真値付近のパーティクルを共有してもらうことで，位置推定の補正に寄与したためと考える．
+これはMixture LiDAR MCLとMixture Multi MCLから真値付近のパーティクルを取り込むことで，位置推定の補正に寄与したためと考える．
 \cref{fig:hakohigezu}に，パーティクル共有の有無によるMag MCLおよびWi-Fi MCLの推定分布と参照位置との二乗マハラノビス距離を箱ひげ図で示す．
 箱ひげ図より，Mixture Mag MCLおよびMixture Wi-Fi MCLではパーティクル共有を行わない場合と比較して四分位範囲が小さく，95\%誤差楕円の内包率もともに100\%となった．
 このことから，パーティクル共有によって真値付近にパーティクルをより安定して保持していたと考えられる．
 一方，\cref{fig:mixwifi_mixmag}に示すようにパーティクル共有を行わない手法と比較してパーティクルの広がりが小さくなったものの，
 Mixture Mag MCLおよびMixture Wi-Fi MCLの95\%誤差楕円の長軸半径の平均値は，それぞれ3.71[m]，5.59[m]であり，依然としてパーティクル分布の広がりが残っている．
-これはパーティクルの共有によって分布が過度に収束することなく，磁気およびWi-Fiの観測情報が持つ位置推定の曖昧さを反映していると考えられる．
+これはパーティクル共有によって分布が過度に収束することなく，磁気およびWi-Fiの観測情報が持つ位置推定の曖昧さを反映していると考えられる．
 また，これらのMCLはLiDARを観測情報に使用していないため，観測点群と幾何地図の誤対応による局所解に陥る影響を受けない．
 したがって，パーティクル共有により位置推定精度の改善と不確実性の維持に加え，LiDARとは異なる観測情報を利用することで，自己位置推定の失敗時における復帰や補完に貢献できると考えられる．
 
@@ -394,29 +394,25 @@ Mixture Mag MCLおよびMixture Wi-Fi MCLの95\%誤差楕円の長軸半径の�
   \label{fig:mixwifi_mixmag}
 \end{figure}
 
-最後に，Mixture Multi MCLはMulti MCLと同等以上の位置推定精度が得られており，パーティクルの共有を行った場合でも位置推定精度を維持できた．
+最後に，Mixture Multi MCLではMulti MCLと同等以上の位置推定精度が得られており，パーティクル共有を行った場合でも位置推定精度を維持できた．
 \cref{fig:mixture_multi}に，位置誤差が1[m]以上となった際のMulti MCLの95\%および99\%誤差楕円における参照位置の包含率を示す．
 Mixture Multi MCLでは，評価対象のすべてで参照位置が95\%誤差楕円内に含まれていた．
-一方，パーティクル共有を行わないMulti MCLでは，95\%誤差楕円外率が4.81\%，95\%誤差楕円外率が2.59\%となっており一時的に真値付近にパーティクルが存在しない可能性がある．
+一方，パーティクル共有を行わないMulti MCLでは，95\%誤差楕円外率が4.81\%，99\%誤差楕円外率が2.59\%となっており，一時的に真値付近にパーティクルが存在しない可能性がある．
 Multi MCLはLiDARを観測情報に使用するため，観測点群と幾何地図の誤対応によって位置推定に失敗する可能性がある．
-これに対し，Mixture Multi MCLでは，優先度の低下時にMag MCLやWi-Fi MCLからパーティクルを共有されることで，位置誤差が増大した場合でも真値付近にパーティクル分布を維持できたと考える．
-以上より，優先度に基づくMCL間のパーティクル共有は，各MCLの位置推定精度の改善や真値付近への推定分布を維持に寄与し，
+これに対し，Mixture Multi MCLでは，優先度の低下時にMag MCLやWi-Fi MCLからパーティクルを取り込むことで，位置誤差が増大した場合でも真値付近にパーティクル分布を維持できたと考える．
+以上より，優先度に基づくMCL間のパーティクル共有は，各MCLの位置推定精度の改善や真値近傍におけるパーティクル分布の維持に寄与し，
 自己位置推定の切り替えと組み合わせることで，自己位置推定システム全体のロバスト性の向上に貢献できると考察する．
 \begin{figure}[H]
   \centering
   \includesvg[width=0.7\columnwidth,,
         inkscapelatex=false]{discussion_multi_ellipse_coverage_bar.svg}
-  \caption{Temporal changes in particle spread of Mag MCL (top) and Wi-Fi MCL (bottom) with and without particle sharing}
+  \caption{Reference position coverage by the 95\% and 99\% error ellipses of Multi MCL with and without particle sharing}
   \label{fig:mixture_multi}
 \end{figure}
+
 \section{おわりに}
-
-
-３．mutli mcl
-通常のmulti mclは位置誤差が1m以上の区間で真値にmultiｍｃｌの誤差楕円がかぶっていないデータが３件された
-一方でmixtureは今回の実験で確認されていない
-mulitもlidarを使っているため変にミスマッチング設楽市推定失敗の可能性があるがmagやwifiｐｆが補完してくれるシステムなため安定性の工場に貢献
-つまり効果ある
-つまりロバスト性が上がった
-
-今の考察でそれぞれの考察ごとになにか有用なデータであったり見せられる図とかありますかね
+本章では，自己位置推定の成功時及び失敗時における各指標の確率分布に基づいて失敗指標を算出し，推定状態に応じて優先度を段階的に変化させる手法を提案した．
+さらに，各MCLの優先度に基づいてパーティクルの共有割合を決定する自己位置推定システムを構築した．
+実験の結果，パーティクル共有によりMag MCL及びWi-Fi MCLの位置推定精度が向上するとともに，LiDAR MCLの自己位置推定の失敗からの復帰が早くなることを確認した．
+また，Multi MCLでは位置推定精度を維持しながら，真値近傍におけるパーティクル分布の維持に寄与することが示唆された．
+以上より，優先度に基づく自己位置推定結果の切り替えとMCL間のパーティクル共有を組み合わせることで，幾何情報が変化する環境における自己位置推定のロバスト性を向上できることを示した．
